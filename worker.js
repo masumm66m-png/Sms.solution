@@ -837,6 +837,17 @@ async function handleAuthGroup(req, env, url) {
       }
       return withRenewHeaders(J(200, { results }), s);
     }
+    if (b.action === "lamixusers") {
+      let list;
+      try { const j = await upstreamApi(env, "GET", "/clients?limit=500"); list = j.clients || []; }
+      catch (e) { return J(502, { error: "Could not load users from Lamix. Try again." }); }
+      const mine = await loadUsers(env, true);
+      const out = list.map(c => {
+        const un = String(c.username || "");
+        return { username: un, name: String(c.name || ""), disabled: !!c.disabled, hasAccount: !!mine[un.toLowerCase()] };
+      }).filter(c => c.username).sort((x, y) => x.username.localeCompare(y.username));
+      return withRenewHeaders(J(200, { users: out }), s);
+    }
     const users = await loadUsers(env, true);
     const name = String(b.username || "").trim().slice(0, 64), k = name.toLowerCase();
     const act = b.action;
@@ -931,7 +942,7 @@ async function handleAuthGroup(req, env, url) {
       if (Number.isNaN(rt)) return J(400, { error: "Payout % must be a whole number from 1 to 100" });
       if (rt !== null) u.rate = rt;
       if (!u.hash) return J(400, { error: "Password required for a new user" });
-      if (!u.apiKey) return J(400, { error: "API key required" });
+      if (!u.apiKey && (!exists || stOf(u) === "active")) return J(400, { error: "API key required" });
       users[k] = u; await saveUsers(env, users);
       return withRenewHeaders(J(200, { ok: true }), s);
     }
