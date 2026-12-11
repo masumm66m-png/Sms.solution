@@ -60,6 +60,8 @@ async function getConfig(env, fresh=false) {
     WEEK_START: c.weekStart || (legacy ? env.WEEK_START : "monday") || "monday",
     TELEGRAM_USERNAME: c.telegramUsername || (legacy ? env.TELEGRAM_USERNAME : "") || "",
     SITE_NAME: c.siteName || "SMS Solution",
+    RAILWAY_APP_URL: c.railwayUrl || env.RAILWAY_APP_URL || "",
+    RAILWAY_API_SECRET: c.railwaySecretEnc ? await decryptConfigSecret(env,c.railwaySecretEnc) : (env.RAILWAY_API_SECRET || ""),
     MASTER_KEY: env.MASTER_KEY || ""
   };
   if (legacy && env.ADMIN_PASS) out.ADMIN_PASS_HASH=await hashPw(env.ADMIN_PASS);
@@ -123,10 +125,16 @@ async function setupRoute(req, env) {
     if (!["monday","tuesday","wednesday","thursday","friday","saturday","sunday"].includes(week)) return J(400,{error:"Choose a valid week start day."});
     if (telegram && !/^[A-Za-z0-9_]{5,32}$/.test(telegram)) return J(400,{error:"Telegram username is invalid."});
     const agentToken=String(b.agentToken||"").trim();
+    const railwayUrl=String(b.railwayUrl ?? old.RAILWAY_APP_URL ?? "").trim().replace(/\/+$/,"");
+    if (railwayUrl && !validPanelUrl(railwayUrl)) return J(400,{error:"Enter a valid HTTPS Railway app URL."});
+    const railwaySecret=String(b.railwaySecret||"").trim();
+    const storedCfg=await env.DB.get("config",{type:"json"});
     const next={
       adminUser:adminUser||old.ADMIN_USER, adminPassHash:adminPass?await hashPw(adminPass):old.ADMIN_PASS_HASH,
       agentTokenEnc:agentToken?await encryptConfigSecret(env,agentToken):(await env.DB.get("config",{type:"json"}))?.agentTokenEnc || (old.AGENT_TOKEN?await encryptConfigSecret(env,old.AGENT_TOKEN):""),
-      panelUrl, ratePercent:rate, dailyLimit:limit, weekStart:week, telegramUsername:telegram, siteName
+      panelUrl, ratePercent:rate, dailyLimit:limit, weekStart:week, telegramUsername:telegram, siteName,
+      railwayUrl,
+      railwaySecretEnc:railwaySecret?await encryptConfigSecret(env,railwaySecret):(storedCfg?.railwaySecretEnc || (old.RAILWAY_API_SECRET?await encryptConfigSecret(env,old.RAILWAY_API_SECRET):""))
     };
     if (!next.adminUser||!next.adminPassHash||!next.agentTokenEnc||!next.panelUrl) return J(400,{error:"Admin username, password and API token are required for the first setup."});
     await env.DB.put("config",JSON.stringify(next)); CONFIG_CACHE=null;
@@ -137,7 +145,7 @@ async function setupRoute(req, env) {
 function validPanelUrl(v) { try { const u=new URL(v); return u.protocol==="https:" && !u.username && !u.password; } catch (_) { return false; } }
 async function setupPublicConfig(env) {
   const c=await getConfig(env,true);
-  return {configured:c.configured,adminUser:c.ADMIN_USER||"",adminPassSet:!!c.ADMIN_PASS_HASH,agentTokenLast4:last4(c.AGENT_TOKEN),panelUrl:c.PANEL_URL||"",ratePercent:Number(c.RATE_PERCENT),dailyLimit:Number(c.DAILY_LIMIT),weekStart:String(c.WEEK_START),telegramUsername:c.TELEGRAM_USERNAME||"",siteName:c.SITE_NAME||"SMS Solution"};
+  return {configured:c.configured,adminUser:c.ADMIN_USER||"",adminPassSet:!!c.ADMIN_PASS_HASH,agentTokenLast4:last4(c.AGENT_TOKEN),panelUrl:c.PANEL_URL||"",ratePercent:Number(c.RATE_PERCENT),dailyLimit:Number(c.DAILY_LIMIT),weekStart:String(c.WEEK_START),telegramUsername:c.TELEGRAM_USERNAME||"",siteName:c.SITE_NAME||"SMS Solution",railwayUrl:c.RAILWAY_APP_URL||"",railwaySecretLast4:last4(c.RAILWAY_API_SECRET)};
 }
 
 // ===================== small helpers =====================
@@ -1153,6 +1161,36 @@ async function handleRequest(req, env, url) {
   return withRenewHeaders(J(r.status, j), s);
 }
 
+// ===================== CLI search (asks the always-on backend which ranges run a sender) =====================
+// Needs RAILWAY_APP_URL (plain variable) and RAILWAY_API_SECRET (encrypted secret). If either is missing
+// the rest of the site works as normal and only CLI search answers "not configured".
+async function handleCliSearch(req, env, url) {
+  if (req.method !== "GET") return J(405, { error: "bad_request" });
+  const s = await getSession(req, env, env.SESSION_SECRET);
+  if (!s || s.role !== "user") return J(401, { error: "auth" });
+  const cli = String(url.searchParams.get("cli") || "").trim().slice(0, 60);
+  if (!cli) return withRenewHeaders(J(400, { error: "bad_request" }), s);
+  const base = String(env.RAILWAY_APP_URL || "").trim().replace(/\/+$/, "");
+  const secret = String(env.RAILWAY_API_SECRET || "").trim();
+  if (!base || !secret) return withRenewHeaders(J(503, { error: "cli_not_configured" }), s);
+  // Backend messages may name the upstream service; never pass that name to the browser.
+  const clean = v => String(v == null ? "" : v).replace(new RegExp(["la", "mix"].join(""), "gi"), "the panel").slice(0, 300);
+  // Never pass the backend's own 401/403 through: the browser would treat it as "session expired" and log the user out.
+  try {
+    const up = await fetch(base + "/cli-search?cli=" + encodeURIComponent(cli), {
+      headers: { "x-api-key": secret },
+      signal: AbortSignal.timeout(20000),
+    });
+    let data = null;
+    try { data = await up.json(); } catch (e) {}
+    if (!data) return withRenewHeaders(J(502, { error: "cli_upstream", msg: "The CLI backend returned an unexpected response." }), s);
+    if (!up.ok) return withRenewHeaders(J(502, { error: "cli_upstream", msg: clean(data.error) || "The CLI search failed. Please try again." }), s);
+    return withRenewHeaders(J(200, data), s);
+  } catch (e) {
+    return withRenewHeaders(J(502, { error: "cli_upstream", msg: "Could not reach the CLI backend. Please try again shortly." }), s);
+  }
+}
+
 // ===================== Worker entry: routes API, falls through to static assets =====================
 export default {
   async fetch(req, env, ctx) {
@@ -1187,6 +1225,9 @@ export default {
       }
       if (p === "/api/request") {
         return await handleRequest(req, env, url);
+      }
+      if (p === "/api/cli-search") {
+        return await handleCliSearch(req, env, url);
       }
           } catch (e) {
       console.error("worker error", e && e.message);
