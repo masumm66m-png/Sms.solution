@@ -768,6 +768,20 @@ html:has(.umo,#aum:not([hidden]),#pm:not([hidden]),#nm:not([hidden]),#tm:not([hi
 .strow.off .sn b{opacity:.55}
 .stcol .stnone{padding:10px 2px;text-align:center;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
 .stcol .stmore{width:100%;margin-top:6px;padding:7px 4px;font-size:11.5px}
+
+/* ---- v7: stats capsules (select one period) ---- */
+button.stc{font:inherit;color:var(--text);cursor:pointer;border-radius:22px;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s,border-color .15s}
+button.stc.on{background:var(--accent);color:#fff;border-color:transparent;box-shadow:0 4px 14px var(--glow,rgba(0,0,0,.2))}
+html[data-skin] button.stc.on{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 60%),var(--accent)}
+button.stc.on small,button.stc.on span{color:rgba(255,255,255,.85)}
+.stlist1{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:2px 12px;margin-top:12px}
+.stlist1 .strow{padding:10px 2px;gap:10px}
+.stlist1 .strow:first-child{border-top:0}
+.stlist1 .strow .rk{width:22px;font-size:12px}
+.stlist1 .strow .sn b{font-size:14px}
+.stlist1 .strow .sp{flex:none;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.stlist1 .stnone{border-top:0}
+.stsecs>.stmore,#stsecs>.stmore{width:100%;margin-top:8px}
 </style>
 </head>
 <body>
@@ -2067,23 +2081,23 @@ const stN=n=>n==null?"\u2014":Number(n).toLocaleString();
 const stM=p=>"$"+(Math.round((parseFloat(p)||0)*100)/100).toFixed(2);
 const ST={adm:null,rows:[],at:0,busy:false};
 const STP=[["today","Today"],["week","This week"],["month","This month"]];
-ST.more={today:false,week:false,month:false};
+ST.more={today:false,week:false,month:false};ST.sel="today";
 function stDraw(){
  const a=ST.adm;
- $("stadm").innerHTML=STP.map(([k,l])=>`<div class="stc"><small>${l}</small><b>${a===null?"\u2026":a?stN(a[k].count):"\u2014"}</b><span>${a?stM(a[k].pay):"\u00a0"}</span></div>`).join("");
+ $("stadm").innerHTML=STP.map(([k,l])=>`<button type="button" class="stc ${ST.sel===k?"on":""}" data-sp="${k}" aria-pressed="${ST.sel===k}"><small>${l}</small><b>${a===null?"\u2026":a?stN(a[k].count):"\u2014"}</b><span>${a?stM(a[k].pay):"\u00a0"}</span></button>`).join("");
+ const k=ST.sel;
  const loading=ST.rows.filter(r=>r.s===null).length,failed=ST.rows.filter(r=>r.s===false).length;
- $("stsecs").innerHTML='<div class="stcols">'+STP.map(([k,l])=>{
-  const ok=ST.rows.filter(r=>r.s&&r.s[k]).map(r=>({u:r.username,off:r.off,c:r.s[k].count,p:parseFloat(r.s[k].pay)||0}));
-  ok.sort((x,y)=>y.p-x.p||y.c-x.c||x.u.localeCompare(y.u));
-  const show=ST.more[k]?ok:ok.slice(0,10);
-  const body=show.map((r,i)=>`<div class="strow ${r.off?"off":""}"><span class="rk">${i+1}</span><span class="sn"><b>${esc(r.u)}</b><small>${stM(r.p)}</small></span></div>`).join("")
-   ||`<div class="stnone">${loading?"\u2026":"No users"}</div>`;
-  const more=ok.length>10?`<button class="ghost stmore" data-sm="${k}">${ST.more[k]?"Top 10":"See more"}</button>`:"";
-  return `<div class="stcol"><h5>${l}</h5>${body}${more}</div>`;
- }).join("")+"</div>"+(failed?`<div class="sub" style="margin:8px 2px">${failed} user${failed>1?"s":""} could not be loaded. Tap Refresh to try again.</div>`:"");
+ const ok=ST.rows.filter(r=>r.s&&r.s[k]).map(r=>({u:r.username,off:r.off,c:r.s[k].count,p:parseFloat(r.s[k].pay)||0}));
+ ok.sort((x,y)=>y.p-x.p||y.c-x.c||x.u.localeCompare(y.u));
+ const show=ST.more[k]?ok:ok.slice(0,10);
+ const body=show.map((r,i)=>`<div class="strow ${r.off?"off":""}"><span class="rk">${i+1}</span><span class="sn"><b>${esc(r.u)}</b><small>${stN(r.c)} SMS</small></span><span class="sp">${stM(r.p)}</span></div>`).join("")
+  ||`<div class="stnone">${loading?"Loading\u2026":"No users yet."}</div>`;
+ const more=ok.length>10?`<button class="ghost stmore" data-sm="${k}">${ST.more[k]?"Show top 10 only":"See more ("+(ok.length-10)+")"}</button>`:"";
+ $("stsecs").innerHTML=`<div class="stlist1">${body}</div>${more}`+(failed?`<div class="sub" style="margin:8px 2px">${failed} user${failed>1?"s":""} could not be loaded. Tap Refresh to try again.</div>`:"");
  const part=(a&&a.partial)||ST.rows.some(r=>r.s&&r.s.partial);
  $("stsub").textContent=part?"Very high volume: the oldest messages this month may be missing from the totals.":"Total SMS and income, all users.";
 }
+$("stadm").addEventListener("click",e=>{const b=e.target.closest("[data-sp]");if(!b)return;ST.sel=b.dataset.sp;stDraw()});
 $("stsecs").addEventListener("click",e=>{const b=e.target.closest("[data-sm]");if(!b)return;ST.more[b.dataset.sm]=!ST.more[b.dataset.sm];stDraw()});
 async function stload(force){
  if(ST.busy)return;
