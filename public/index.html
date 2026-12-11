@@ -536,6 +536,21 @@ html.isadm #adm{background:var(--opq);overscroll-behavior:contain;-webkit-overfl
 .rg .dsep u{opacity:.7;font-weight:600}
 .rg .dsep em{position:relative;font-style:normal;font-weight:700;opacity:.8}
 .rg .dsep em::before{content:"\00b7\00a0"}
+
+/* ---- CLI Search (Numbers tab + popup) ---- */
+#cNum .nbar #cliBtn{width:auto;min-width:0;max-width:none;flex:none;height:36px;padding:0 12px;font-size:12.5px;font-weight:700;border-radius:12px;white-space:nowrap}
+#cNum .nbar .sbx{flex:1 1 0;min-width:0}
+@media (max-width:380px){#cNum .nbar #cliBtn{height:32px;padding:0 9px;font-size:12px}}
+#cm{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#cm[hidden]{display:none}
+html[data-skin] #cm .pbox{background:var(--qbg);color:var(--text)}
+#cm:not([hidden]){animation:bdIn .25s ease-out}
+#cm:not([hidden])>.pbox{animation:sheetUp .5s cubic-bezier(.34,1.45,.64,1)}
+#cm .pbox{min-height:46vh}
+.cmbar{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.cmbar input{flex:1 1 0;min-width:0;margin-bottom:0!important}
+.cmbar button{flex:none;height:42px;padding:0 16px;border-radius:14px;font-size:13.5px}
+#cm .prog{margin:4px 2px 8px}
 </style>
 <style>
 .ulink{color:var(--accent);font-weight:600;text-decoration:none}
@@ -754,11 +769,11 @@ html.isadm #adm{background:var(--opq);overscroll-behavior:contain;-webkit-overfl
 <div id="cNum" hidden>
 <div class="nhead"><div class="stats" id="nstats"></div>
 <div class="panel nbpanel"><div class="nbtns nbx"><button class="ghost nb" id="starF" title="Starred only" aria-label="Starred only">&#9733;</button><button class="ghost nb tg on" id="optPlus" aria-pressed="true" title="Show plus sign">+</button><button class="ghost nb tg on" id="optCC" aria-pressed="true" title="Show country code">CC</button><button class="ghost nb" id="starSync" title="Sync stars, notes, password note and copied marks to the cloud" aria-label="Sync to cloud">&#9729;</button><button class="ghost nb" id="loadNum" title="Reload" aria-label="Reload">&#8635;</button></div></div></div>
-<div class="bar nbar"><div class="sbx"><svg class="sic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="nq" type="search" placeholder="Search number, country, note…"></div><button class="ghost nb" id="nclear" title="Clear search" aria-label="Clear search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div>
+<div class="bar nbar"><div class="sbx"><svg class="sic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="nq" type="search" placeholder="Search number, country, note…"></div><button class="ghost nb" id="cliBtn" title="CLI Search" aria-label="CLI Search">CLI Search</button><button class="ghost nb" id="nclear" title="Clear search" aria-label="Clear search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div>
 <div class="prog" id="nprog"></div><div id="nerr"></div>
 </div>
 <div id="cReq" hidden>
-<div class="bar rbar"><input id="rq" type="search" placeholder="Range…" enterkeyhint="search" aria-label="Search range"><input id="cq" type="search" placeholder="CLI…" enterkeyhint="search" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Search CLI"><button id="rsearch" title="Search" aria-label="Search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button><button class="ghost" id="rreload" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div>
+<div class="bar rbar"><input id="rq" type="search" placeholder="Range…" enterkeyhint="search" aria-label="Search range"><button id="rsearch" title="Search" aria-label="Search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button><button class="ghost" id="rreload" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div>
 <div class="prog" id="rprog"></div><div id="rerr"></div>
 </div>
 </div>
@@ -810,6 +825,10 @@ html.isadm #adm{background:var(--opq);overscroll-behavior:contain;-webkit-overfl
 <div id="tm" hidden><div class="pbox" role="dialog" aria-modal="true" aria-label="Messages today">
 <div class="phd"><div><b id="tmn"></b><small id="tms"></small></div><button class="ghost" id="tmx" aria-label="Close">&#10005;</button></div>
 <div id="tmList"></div></div></div>
+<div id="cm" hidden><div class="pbox" role="dialog" aria-modal="true" aria-label="CLI Search">
+<div class="phd"><div><b>CLI Search</b><small>Find the ranges that run a sender</small></div><button class="ghost" id="cmx" aria-label="Close">&#10005;</button></div>
+<div class="cmbar"><input id="cmq" type="search" placeholder="CLI…" enterkeyhint="search" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Search CLI"><button id="cmgo">Search</button></div>
+<div class="prog" id="cmprog"></div><div id="cmerr"></div><div id="cmlist"></div></div></div>
 <div id="sm" hidden><div class="qbox" role="dialog" aria-modal="true" aria-label="Star number"><h3>&#9733; Star number</h3><div class="qs" id="sms"></div><input id="smi" type="text" placeholder="Note" autocomplete="off" autocapitalize="none" enterkeyhint="done"><div class="scnt" id="smc">0</div><div class="qa"><button class="ghost" id="smx">Cancel</button><button id="smok">Save</button><button class="ghost" id="smd" hidden>Remove star</button></div></div></div>
 <div id="pwm" hidden><div class="qbox" role="dialog" aria-modal="true" aria-label="Notes"><h3>Copy note</h3><div class="qs">Tap the circle to choose which note gets copied. Saved to your cloud.</div><div id="pwl"></div><div class="qa"><button class="ghost" id="pwx">Cancel</button><button id="pwok">Save</button></div></div></div>
 <div id="qm" hidden><div class="qbox"><h3 id="qt"></h3><div class="qs" id="qs"></div><input id="qn" type="number" min="1" inputmode="numeric"><div class="qe" id="qe"></div><div class="qa"><button class="ghost" id="qc">Cancel</button><button id="qok">Confirm</button></div></div></div>
@@ -937,7 +956,7 @@ async function run(withToday){
 function logout(msg){
  ruser="";
  sS("msp_sess","");sS("msp_role","");sS("msp_who","");$("who").hidden=true;$("bell").hidden=true;$("nm").hidden=true;$("tm").hidden=true;NT=null;$("pm").hidden=true;W=null;AW=null;delete $("app").dataset.mode;
- cancel=true;setAuto(0);all=[];todayMsgs=[];todayCount=0;nums=[];ASG={};weekMsgs=[];custom=false;rr=[];rres="";cmode=false;cres=[];cseq++;$("cq").value="";$("rq").value="";rrender();show(false);
+ cancel=true;setAuto(0);all=[];todayMsgs=[];todayCount=0;nums=[];ASG={};weekMsgs=[];custom=false;rr=[];rres="";cmres=[];cmseq++;$("cm").hidden=true;$("cmq").value="";$("cmlist").innerHTML="";$("cmprog").textContent="";$("cmerr").innerHTML="";$("rq").value="";rrender();show(false);
  $("lerr").innerHTML=msg?'<div class="err">'+esc(msg)+'</div>':"";
 }
 const gS=k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}},sS=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
@@ -1350,7 +1369,7 @@ $("nlist").addEventListener("click",async e=>{
 
 
 /* ===== Request numbers ===== */
-let rr=[],ruser="",rmax=30,rbusy=false,rres="",qctx=null,cmode=false,cres=[],cbusy=false,cseq=0;
+let rr=[],ruser="",rmax=30,rbusy=false,rres="",qctx=null,cmode=false,cres=[],cbusy=false,cseq=0,cmseq=0,cmbusy=false,cmres=[];
 const RERR={user_not_found:"Username not found. Check it and try again.",username_required:"Enter your username first.",none_available:"No numbers are available in that range right now.",not_configured:"Request service is not set up yet. Tell the admin.",rate_limited:"Too many requests. Wait a minute and try again.",bad_request:"Invalid request.",upstream:"The panel could not be reached. Try again shortly.",cli_not_configured:"CLI search is not configured.",cli_upstream:"The CLI search failed. Try again shortly."};
 async function rcall(url,init){
  let r;try{r=await fetch(url,init||{cache:"no-store"})}catch(e){throw new Error("Could not reach the server. Check your connection.")}
@@ -1378,13 +1397,12 @@ async function rload(keep){
  }finally{rbusy=false;$("rreload").disabled=false;$("rsearch").disabled=false;rrender()}
 }
 function rrender(){
- if(cmode){crender();return}
  const q=rterm;
  const items=q?rr.filter(x=>(x.name+" "+x.prefix).toLowerCase().includes(q)):rr;
  $("rlist").innerHTML=rres+(items.length?items.map(x=>`<div class="rr"><div class="rn"><b>${esc(x.name)}</b> <small>+${esc(x.prefix)} · ${x.free} free</small></div><span class="rt">${esc(rrate(x))}</span><button data-req="${esc(x.id)}">Request</button></div>`).join(""):(rr.length?'<div class="empty">No matching ranges.</div>':""));
 }
 let rused=0,rlimit=100,rterm="";
-/* ---- CLI search (Request tab) ---- */
+/* ---- CLI search (Numbers tab popup) ---- */
 const rkey=s=>String(s==null?"":s).toLowerCase().replace(/[^a-z0-9]/g,"");
 const CMON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 function cparse(v){
@@ -1425,42 +1443,51 @@ function ctoItems(data){
   return{range:rk?String(it[rk]):"",last,extra};
  }).filter(x=>x&&x.range);
 }
-function crender(){
+function cmOpen(){$("cm").hidden=false;setTimeout(()=>$("cmq").focus(),60)}
+function cmClose(){$("cm").hidden=true}
+function cmRender(){
  const idx=new Map();
  rr.forEach(x=>{const k=rkey(x.name);if(k&&!idx.has(k))idx.set(k,x)});
  rr.forEach(x=>{const k=rkey(x.prefix);if(k&&!idx.has(k))idx.set(k,x)});
- $("rlist").innerHTML=rres+(cres.length?cres.map(it=>{
+ $("cmlist").innerHTML=cmres.length?cmres.map(it=>{
   const x=idx.get(rkey(it.range));
-  return `<div class="rr cr"><div class="rn"><b>${esc(it.range)}</b><small>${esc(ctime(it.last))}${it.last===""&&it.extra?" \u00b7 "+esc(it.extra):""}</small></div>`+(x?`<button data-req="${esc(x.id)}">Request</button>`:`<button class="ghost" data-ccopy="${esc(it.range)}">Copy</button>`)+`</div>`;
- }).join(""):'<div class="empty">No ranges found for this sender.</div>');
+  return `<div class="rr cr"><div class="rn"><b>${esc(it.range)}</b><small>${esc(ctime(it.last))}${it.last===""&&it.extra?" \u00b7 "+esc(it.extra):""}</small></div>`+(x?`<button data-creq="${esc(x.id)}">Request</button>`:`<button class="ghost" data-ccopy="${esc(it.range)}">Copy</button>`)+`</div>`;
+ }).join(""):'<div class="empty">No ranges found for this sender.</div>';
 }
 async function cliSearch(cli){
- if(cbusy||rbusy)return;
- cbusy=true;$("rsearch").disabled=true;$("rreload").disabled=true;$("rerr").innerHTML="";
- $("rprog").textContent="Searching CLI…";const my=++cseq;
+ if(cmbusy)return;
+ cmbusy=true;$("cmgo").disabled=true;$("cmerr").innerHTML="";$("cmlist").innerHTML="";
+ $("cmprog").textContent="Searching CLI\u2026";const my=++cmseq;
  try{
   const j=await rcall("/api/cli-search?cli="+encodeURIComponent(cli),{cache:"no-store",headers:{"x-session":gS("msp_sess")}});
-  if(my!==cseq)return;
-  cres=ctoItems(j);cmode=true;rres="";
-  $("rprog").textContent=cres.length+" range"+(cres.length===1?"":"s")+" running "+cli;
+  if(my!==cmseq)return;
+  cmres=ctoItems(j);
+  if(!rr.length&&!rbusy&&gS("msp_who"))await rload(true);
+  if(my!==cmseq)return;
+  $("cmprog").textContent=cmres.length+" range"+(cmres.length===1?"":"s")+" running "+cli;
+  cmRender();
  }catch(e){
-  if(my!==cseq)return;
-  cmode=false;cres=[];$("rprog").textContent="";
-  $("rerr").innerHTML='<div class="err">'+esc(e.message)+'</div>';
- }finally{cbusy=false;$("rsearch").disabled=false;$("rreload").disabled=false;rrender()}
+  if(my!==cmseq)return;
+  cmres=[];$("cmprog").textContent="";
+  $("cmerr").innerHTML='<div class="err">'+esc(e.message)+'</div>';
+ }finally{cmbusy=false;$("cmgo").disabled=false}
 }
-function rdoSearch(){
- const cv=$("cq").value.trim();
- if(cv){cliSearch(cv);return}
- if(cmode){cmode=false;cres=[];$("rerr").innerHTML="";if(rr.length)$("rprog").textContent=rr.length+" ranges · up to "+rmax+" per request · "+rused+"/"+rlimit+" used today"}
- rterm=$("rq").value.trim().toLowerCase();rrender();
-}
+function cmGo(){const v=$("cmq").value.trim();if(!v){$("cmq").focus();return}cliSearch(v)}
+$("cliBtn").onclick=cmOpen;
+$("cmx").onclick=cmClose;
+$("cm").addEventListener("click",e=>{if(e.target===$("cm"))cmClose()});
+$("cmgo").onclick=cmGo;
+$("cmq").addEventListener("keydown",e=>{if(e.key==="Enter")cmGo()});
+$("cmlist").addEventListener("click",async e=>{
+ const cc=e.target.closest("[data-ccopy]");
+ if(cc){const ok=await copyText(cc.dataset.ccopy);const o=cc.textContent;cc.textContent=ok?"Copied":"Failed";setTimeout(()=>cc.textContent=o,1200);return}
+ const cr=e.target.closest("[data-creq]");
+ if(cr){const x=rr.find(r=>String(r.id)===cr.dataset.creq);if(!x)return;cmClose();document.querySelector('.tabs button[data-t="req"]').click();qopen(x)}
+});
+function rdoSearch(){rterm=$("rq").value.trim().toLowerCase();rrender()}
 $("rsearch").onclick=rdoSearch;
 $("rq").addEventListener("keydown",e=>{if(e.key==="Enter")rdoSearch()});
-$("cq").addEventListener("keydown",e=>{if(e.key==="Enter")rdoSearch()});
-$("rq").addEventListener("input",()=>{if($("rq").value)$("cq").value=""});
-$("cq").addEventListener("input",()=>{if($("cq").value)$("rq").value=""});
-$("rreload").onclick=()=>{if(cbusy)return;$("rq").value="";$("cq").value="";rterm="";cmode=false;cres=[];cseq++;rload()};
+$("rreload").onclick=()=>{$("rq").value="";rterm="";rload()};
 function qclose(){$("qm").hidden=true;qctx=null}
 function qopen(x){
  const m=Math.min(rmax,x.free);qctx={id:x.id,name:x.name,max:m};
