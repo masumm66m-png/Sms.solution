@@ -728,6 +728,23 @@ html[data-skin] #cm .pbox{background:var(--qbg);color:var(--text)}
 #pwm #pwl{display:grid;gap:8px;margin-bottom:12px}#pwm .pwr{display:flex;align-items:center;gap:10px}
 #pwm .pwrd{flex:none;width:22px;height:22px;padding:0;border-radius:50%;border:2px solid rgba(127,130,170,.6);background:transparent;position:relative}
 #pwm .pwrd.on{border-color:#22c55e}#pwm .pwrd.on::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#22c55e}
+
+/* ---- admin: sub tabs, lamix list, ranked stats, popup edit ---- */
+.usubs{display:flex;gap:6px;margin:0 0 12px}
+.usubs button{flex:1;padding:8px 6px;font-size:13px;background:var(--card);color:var(--text);border:1px solid var(--line)}
+.usubs button.on{background:var(--accent);color:#fff;border-color:transparent}
+#uLam .panel input{height:42px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:15px;padding:0 12px}
+.lmact{text-align:right}.lmact .pill{cursor:pointer}
+.adm .tbl th.rk,.adm .tbl td.rk{width:34px;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
+.stsec .stmore{width:100%;margin:-4px 0 14px}
+.umr .umei{flex:1;min-width:0;margin:0!important;padding:8px 10px!important;font-size:14px!important}
+.umr .pill{cursor:pointer}
+/* ---- popups: one consistent centered card with space on every side; page behind stays still ---- */
+#aum,#pm,#nm,#tm,#cm,.umo{align-items:center!important;justify-content:center!important;padding:16px!important;box-sizing:border-box}
+#aum .pbox,#pm .pbox,#nm .pbox,#tm .pbox,#cm .pbox,.umo .umc{border-radius:22px!important;border-bottom:1px solid var(--line)!important;max-height:calc(100vh - 32px)!important;max-height:calc(100dvh - 32px)!important;margin:0 auto;overflow-y:auto;overscroll-behavior:contain}
+#qm .qbox,#sm .qbox,#pwm .qbox{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
+#adm,#body{scrollbar-gutter:stable}
+html:has(.umo,#aum:not([hidden]),#pm:not([hidden]),#nm:not([hidden]),#tm:not([hidden]),#cm:not([hidden]),#qm:not([hidden]),#sm:not([hidden]),#pwm:not([hidden])) :is(#adm,#body,body){overflow:hidden!important}
 </style>
 </head>
 <body>
@@ -784,6 +801,8 @@ html[data-skin] #cm .pbox{background:var(--qbg);color:var(--text)}
 <header><div><div class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.4" fill="url(#gBg)"/><rect x="3.8" y="4.8" width="16.4" height="12" rx="5" fill="#fff"/><path d="M10.5 16.2L7 20.6L7.8 16.2Z" fill="#fff"/><g fill="#4f5bf2"><circle cx="8.4" cy="10.8" r="1.15"/><circle cx="12" cy="10.8" r="1.15"/><circle cx="15.6" cy="10.8" r="1.15"/></g></svg></span><div class="wm"><b data-site-name>SMS Solution</b></div></div><div class="sub" id="asub">Admin dashboard</div></div><button class="ghost" id="aout">Log out</button></header>
 <div class="atabs"><button class="on" data-at="u">Users</button><button data-at="s">Stats</button><button data-at="n">Notices</button></div>
 <div id="aUsersWrap">
+<div class="usubs"><button class="on" data-us="c">Current users</button><button data-us="l">Lamix users</button></div>
+<div id="uCur">
 <button id="addBtn" class="addbtn">+ Add or update user</button>
 <div class="asrch"><input id="asq" type="search" placeholder="Search any user info: name, phone, password, API key…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></div><div id="asr"></div>
 <div id="aerrTop" style="margin-top:8px"></div>
@@ -792,6 +811,14 @@ html[data-skin] #cm .pbox{background:var(--qbg);color:var(--text)}
 <div class="tbl"><table><thead><tr><th class="u">User</th><th>Status</th><th>Requested</th></tr></thead><tbody id="plist"></tbody></table></div>
 <div class="sec"><b>Users</b><span class="cnt" id="ucnt"></span></div>
 <div class="tbl"><table><thead><tr><th class="u">User</th><th>Status</th></tr></thead><tbody id="alist"></tbody></table></div>
+</div>
+<div id="uLam" hidden>
+<div class="panel"><b>Existing Lamix users</b><div class="sub" id="lmsub" style="margin:2px 0 8px">Users found on Lamix with your admin API key. Tap Create user to make a website account for one.</div>
+<input id="lmq" type="search" placeholder="Search Lamix users" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;margin-bottom:8px">
+<button class="ghost" id="lmref">Refresh</button><div id="lmerr" style="margin-top:8px"></div></div>
+<div class="sec"><b>Lamix users</b><span class="cnt" id="lmcnt"></span></div>
+<div class="tbl"><table><thead><tr><th class="u">User</th><th>Account</th><th></th></tr></thead><tbody id="lmlist"></tbody></table></div>
+</div>
 </div>
 <div id="aNt" hidden>
 <div class="panel"><b>Send a notice</b><div class="sub" style="margin:2px 0 8px">Users see it under the bell button. Send it to everyone or to one user.</div>
@@ -804,8 +831,7 @@ html[data-skin] #cm .pbox{background:var(--qbg);color:var(--text)}
 <div class="panel"><b>Admin totals</b><div class="sub" id="stsub" style="margin:2px 0 4px">Total SMS and income, all users.</div>
 <div class="stg" id="stadm"></div>
 <button class="ghost" id="stref" style="margin-top:10px">Refresh</button><div id="sterr" style="margin-top:8px"></div></div>
-<div class="sec"><b>Users</b><span class="cnt">SMS (income)</span></div>
-<div class="tbl"><table><thead><tr><th class="u">User</th><th>Today</th><th>Week</th><th>Month</th></tr></thead><tbody id="stlist"></tbody></table></div>
+<div id="stsecs"></div>
 </div>
 </div></div>
 <div id="aum" hidden><div class="pbox" role="dialog" aria-modal="true" aria-label="Add or update user">
@@ -1692,7 +1718,7 @@ $("aum").onclick=e=>{if(e.target===$("aum"))aumShow(false)};
 $("asave").onclick=async()=>{
  const u=$("au").value.trim();if(!u){$("aerr").innerHTML='<div class="err">Enter a username.</div>';return}
  $("asave").disabled=true;
- try{await acall({action:"save",username:u,password:$("ap").value,apiKey:$("ak").value.trim(),phone:$("aph").value.trim(),limit:$("al").value.trim(),rate:$("ar").value.trim()});$("au").value=$("ap").value=$("aph").value=$("ak").value=$("al").value=$("ar").value="";$("aerr").innerHTML="";aumShow(false);$("aerrTop").innerHTML='<div class="ok">User saved.</div>';await aload()}
+ try{await acall({action:"save",username:u,password:$("ap").value,apiKey:$("ak").value.trim(),phone:$("aph").value.trim(),limit:$("al").value.trim(),rate:$("ar").value.trim()});$("au").value=$("ap").value=$("aph").value=$("ak").value=$("al").value=$("ar").value="";$("aerr").innerHTML="";aumShow(false);$("aerrTop").innerHTML='<div class="ok">User saved.</div>';await aload();if(LM.list)lmload(true)}
  catch(e){erBox("aerr",e)}
  finally{$("asave").disabled=false}
 };
@@ -1786,12 +1812,12 @@ async function openUser(name){
  const stT=st==="pending"?"Pending":st==="approved"?"Approved \u2013 needs API key":d.disabled?"Disabled":"Active";
  const bc=st==="pending"||st==="approved"?"wait":d.disabled?"off":"ok";
  const MK=v=>"\u2022".repeat(Math.min(String(v).length,12));
- const row=(l,v,secret)=>`<div class="umr"><span class="umk">${l}</span><code class="umv"${secret&&v?` data-v="${esc(v)}" data-m="1"`:""}>${v?(secret?MK(v):esc(v)):"\u2014"}</code>${v?`<span class="umi">${secret?'<button class="pill" data-rv="1">Show</button>':""}<button class="pill" data-cp="${esc(v)}">Copy</button></span>`:""}</div>`;
+ const row=(l,v,secret,fld)=>`<div class="umr"${fld?` data-f="${fld}" data-l="${esc(l)}" data-sec="${secret?1:0}" data-cur="${esc(v||"")}"`:""}><span class="umk">${l}</span><code class="umv"${secret&&v?` data-v="${esc(v)}" data-m="1"`:""}>${v?(secret?MK(v):esc(v)):"\u2014"}</code>${v||fld?`<span class="umi">${secret&&v?'<button class="pill" data-rv="1">Show</button>':""}${v?`<button class="pill" data-cp="${esc(v)}">Copy</button>`:""}${fld?`<button class="pill" data-ed="1">${v?"Edit":"Add"}</button>`:""}</span>`:""}</div>`;
  const o=document.createElement("div");o.id="um";o.className="umo";
  o.innerHTML=`<div class="umc"><div class="umh"><div class="uma">${esc(d.username.charAt(0).toUpperCase())}</div><div class="umt"><b>${esc(d.username)}</b><span class="bdg ${bc}">${esc(stT)}</span></div><button class="ghost" id="umx" aria-label="Close">\u2715</button></div><div class="umb">
 ${act?`<div class="umst"><div><small>Used today</small><b>${d.used}/${d.limit}</b></div><div><small>Daily limit</small><b>${d.limit}</b></div><div><small>Payout</small><b>${d.rate}%</b></div></div>`:""}
 ${!act?`<h4>Activation</h4><div class="umcard">${st==="pending"?'<div class="umhint">Step 1. Create this user on upstream panel with the same username and a random password.</div><button id="umA" class="wide">Approve (create on upstream panel)</button>':""}<div class="umhint" style="margin-top:${st==="pending"?12:0}px">${st==="pending"?"Step 2. ":""}Paste the upstream panel API key to make the user active.</div><button id="umAct" class="wide ghost">Active</button><div class="umr2" id="umKw" hidden><input id="umK" placeholder="Paste upstream panel API key" autocomplete="off" spellcheck="false"><button id="umV">Save</button></div></div>`:""}
-<h4>Account</h4><div class="umcard">${row("Website username",d.username)}${row("Phone",d.phone||"")}${row("Website password",d.pw||"",true)}${row("upstream panel username",d.username)}${row("upstream panel password",d.upstreamPw||"",true)}${row("API key",d.apiKey||"",true)}</div>
+<h4>Account</h4><div class="umcard">${row("Website username",d.username)}${row("Phone",d.phone||"",false,"phone")}${row("Website password",d.pw||"",true,"password")}${row("upstream panel username",d.username)}${row("upstream panel password",d.upstreamPw||"",true)}${row("API key",d.apiKey||"",true,act?"apiKey":"")}</div>
 ${d.pw?"":'<div class="umhint">The website password is not stored for this older account. Set a new one below to see it here.</div>'}
 ${act?`<h4>Limits</h4><div class="umcard"><div class="umg"><label>Daily limit<input id="umL" type="number" min="0" max="100000" inputmode="numeric" value="${d.limit}"></label><label>Payout %<input id="umP" type="number" min="1" max="100" inputmode="numeric" value="${d.rate}"></label></div><button id="umS" class="wide">Save changes</button><div class="umhint" style="margin-top:10px">Payout method: ${d.payout?esc(payTxt(d.payout)):"not set by the user yet"}</div></div>
 <details class="umdt"><summary>Change password or API key</summary><div class="umcard"><div class="umr2"><input id="umNP" placeholder="New website password" autocomplete="off"><button id="umNPb">Set</button></div><div class="umr2"><input id="umNK" placeholder="New API key" autocomplete="off" spellcheck="false"><button id="umNKb">Replace</button></div></div></details>
@@ -1805,6 +1831,19 @@ ${act?`<h4>Limits</h4><div class="umcard"><div class="umg"><label>Daily limit<in
  o.onclick=async e=>{
   if(e.target===o||e.target.closest("#umx")){umClose();return}
   const rv=e.target.closest("[data-rv]");if(rv){const c=rv.closest(".umr").querySelector("code"),on=c.dataset.m==="1";c.textContent=on?c.dataset.v:MK(c.dataset.v);c.dataset.m=on?"0":"1";rv.textContent=on?"Hide":"Show";return}
+  const ed=e.target.closest("[data-ed]");if(ed){
+   const r=ed.closest(".umr"),sec=r.dataset.sec==="1";
+   r.dataset.html=r.innerHTML;
+   r.innerHTML=`<span class="umk">${r.dataset.l}</span><input class="umei" value="${esc(r.dataset.cur)}" placeholder="${esc(r.dataset.l)}" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="umi"><button class="pill" data-es="1">Save</button><button class="pill" data-ec="1">Cancel</button></span>`;
+   const inp=r.querySelector("input");inp.focus();inp.select();
+   inp.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();r.querySelector("[data-es]").click()}if(ev.key==="Escape"){ev.preventDefault();r.querySelector("[data-ec]").click()}});
+   return}
+  const ec=e.target.closest("[data-ec]");if(ec){const r=ec.closest(".umr");r.innerHTML=r.dataset.html;return}
+  const es=e.target.closest("[data-es]");if(es){
+   const r=es.closest(".umr"),v=r.querySelector("input").value.trim();
+   if(v===r.dataset.cur){r.innerHTML=r.dataset.html;return}
+   if(!v){$("umerr").innerHTML='<div class="err">Type a value first.</div>';return}
+   run(async()=>{await acall({action:"save",username:name,[r.dataset.f]:v});await reopen()});return}
   const c=e.target.closest("[data-cp]");if(c){const ok=await copyText(c.dataset.cp);c.textContent=ok?"Copied":"Failed";setTimeout(()=>{c.textContent="Copy"},1200);return}
   const id=(e.target.closest("button")||{}).id;if(!id)return;
   if(id==="umW")openWeekly(name);
@@ -2008,19 +2047,24 @@ const stN=n=>n==null?"\u2014":Number(n).toLocaleString();
 const stM=p=>"$"+(Math.round((parseFloat(p)||0)*100)/100).toFixed(2);
 const ST={adm:null,rows:[],at:0,busy:false};
 const STP=[["today","Today"],["week","This week"],["month","This month"]];
+ST.more={today:false,week:false,month:false};
 function stDraw(){
  const a=ST.adm;
  $("stadm").innerHTML=STP.map(([k,l])=>`<div class="stc"><small>${l}</small><b>${a===null?"\u2026":a?stN(a[k].count):"\u2014"}</b><span>${a?stM(a[k].pay):"\u00a0"}</span></div>`).join("");
- const cell=s=>s?`<td class="sc"><b>${stN(s.count)}</b><small>${stM(s.pay)}</small></td>`:'<td class="sc"><b>\u2026</b></td>';
- const rows=ST.rows.map(r=>`<tr class="${r.off?"off":""}"><td class="u">${esc(r.username)}</td>${r.s===false?'<td class="sc" colspan="3"><small>Could not load</small></td>':STP.map(([k])=>cell(r.s&&r.s[k])).join("")}</tr>`);
- if(ST.rows.length>1){
-  const sum=k=>{let c=0,p=0;for(const r of ST.rows)if(r.s&&r.s[k]){c+=r.s[k].count;p+=parseFloat(r.s[k].pay)||0}return{count:c,pay:p}};
-  rows.push('<tr class="tot"><td class="u">All users</td>'+STP.map(([k])=>{const t=sum(k);return `<td class="sc"><b>${stN(t.count)}</b><small>${stM(t.pay)}</small></td>`}).join("")+"</tr>");
- }
- $("stlist").innerHTML=rows.join("")||'<tr><td colspan="4" class="empty">No active users yet.</td></tr>';
+ const loading=ST.rows.filter(r=>r.s===null).length,failed=ST.rows.filter(r=>r.s===false).length;
+ $("stsecs").innerHTML=STP.map(([k,l])=>{
+  const ok=ST.rows.filter(r=>r.s&&r.s[k]).map(r=>({u:r.username,off:r.off,c:r.s[k].count,p:parseFloat(r.s[k].pay)||0}));
+  ok.sort((x,y)=>y.p-x.p||y.c-x.c||x.u.localeCompare(y.u));
+  const show=ST.more[k]?ok:ok.slice(0,10);
+  const body=show.map((r,i)=>`<tr class="${r.off?"off":""}"><td class="rk">${i+1}</td><td class="u">${esc(r.u)}</td><td class="sc"><b>${stN(r.c)}</b></td><td class="sc"><b>${stM(r.p)}</b></td></tr>`).join("")
+   ||`<tr><td colspan="4" class="empty">${loading?"Loading\u2026":"No active users yet."}</td></tr>`;
+  const more=ok.length>10?`<button class="ghost stmore" data-sm="${k}">${ST.more[k]?"Show top 10 only":"See more ("+(ok.length-10)+")"}</button>`:"";
+  return `<div class="stsec"><div class="sec"><b>${l}</b><span class="cnt">ranked by income${loading?" \u00b7 loading "+loading+"\u2026":""}</span></div><div class="tbl"><table><thead><tr><th class="rk">#</th><th class="u">User</th><th class="sc">SMS</th><th class="sc">Income</th></tr></thead><tbody>${body}</tbody></table></div>${more}</div>`;
+ }).join("")+(failed?`<div class="sub" style="margin:4px 2px">${failed} user${failed>1?"s":""} could not be loaded. Tap Refresh to try again.</div>`:"");
  const part=(a&&a.partial)||ST.rows.some(r=>r.s&&r.s.partial);
  $("stsub").textContent=part?"Very high volume: the oldest messages this month may be missing from the totals.":"Total SMS and income, all users.";
 }
+$("stsecs").addEventListener("click",e=>{const b=e.target.closest("[data-sm]");if(!b)return;ST.more[b.dataset.sm]=!ST.more[b.dataset.sm];stDraw()});
 async function stload(force){
  if(ST.busy)return;
  if(!force&&Date.now()-ST.at<60000)return;
@@ -2037,6 +2081,35 @@ async function stload(force){
  }catch(e){erBox("sterr",e)}
  finally{ST.busy=false;$("stref").disabled=false}
 }
+/* ===== Admin: Current users / Lamix users ===== */
+const LM={list:null,busy:false};
+function lmDraw(){
+ const q=($("lmq").value||"").trim().toLowerCase();
+ const all=LM.list||[];
+ const rows=all.filter(u=>!q||u.username.toLowerCase().includes(q)||(u.name||"").toLowerCase().includes(q));
+ $("lmcnt").textContent=LM.list?"("+rows.length+(q?" of "+all.length:"")+")":"";
+ $("lmlist").innerHTML=rows.map(u=>`<tr class="${u.disabled?"off":""}"><td class="u">${esc(u.username)}${u.disabled?' <small>(disabled on Lamix)</small>':""}</td><td>${u.hasAccount?'<span class="bdg ok">Has account</span>':'<span class="bdg wait">No account</span>'}</td><td class="lmact">${u.hasAccount?`<button class="pill" data-lo="${esc(u.username)}">Open</button>`:`<button class="pill" data-lc="${esc(u.username)}">Create user</button>`}</td></tr>`).join("")
+  ||`<tr><td colspan="3" class="empty">${LM.list?"No Lamix users found.":"Loading\u2026"}</td></tr>`;
+}
+async function lmload(force){
+ if(LM.busy||(!force&&LM.list))return;
+ LM.busy=true;$("lmref").disabled=true;$("lmerr").innerHTML="";if(!LM.list)lmDraw();
+ try{const j=await acall({action:"lamixusers"});LM.list=j.users||[];lmDraw()}
+ catch(e){erBox("lmerr",e)}
+ finally{LM.busy=false;$("lmref").disabled=false}
+}
+$("lmref").onclick=()=>lmload(true);
+$("lmq").addEventListener("input",lmDraw);
+$("lmlist").addEventListener("click",e=>{
+ const c=e.target.closest("[data-lc]");
+ if(c){aumShow(true);$("au").value=c.dataset.lc;setTimeout(()=>$("ap").focus(),60);return}
+ const o=e.target.closest("[data-lo]");if(o)openUser(o.dataset.lo);
+});
+document.querySelectorAll(".usubs button").forEach(b=>b.onclick=()=>{
+ const t=b.dataset.us;document.querySelectorAll(".usubs button").forEach(x=>x.classList.toggle("on",x===b));
+ $("uCur").hidden=t!=="c";$("uLam").hidden=t!=="l";
+ if(t==="l")lmload(false);
+});
 document.querySelectorAll(".atabs button").forEach(b=>b.onclick=()=>{
  const t=b.dataset.at;document.querySelectorAll(".atabs button").forEach(x=>x.classList.toggle("on",x===b));
  $("aUsersWrap").hidden=t!=="u";$("aSt").hidden=t!=="s";$("aNt").hidden=t!=="n";
