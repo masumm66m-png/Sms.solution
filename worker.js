@@ -844,7 +844,9 @@ async function handleAuthGroup(req, env, url) {
       const mine = await loadUsers(env, true);
       const out = list.map(c => {
         const un = String(c.username || "");
-        return { username: un, name: String(c.name || ""), disabled: !!c.disabled, hasAccount: !!mine[un.toLowerCase()] };
+        const m = mine[un.toLowerCase()];
+        const st = m ? (stOf(m) === "active" ? (m.disabled ? "disabled" : "active") : stOf(m)) : "none";
+        return { username: un, name: String(c.name || ""), disabled: !!c.disabled, hasAccount: !!m, status: st };
       }).filter(c => c.username).sort((x, y) => x.username.localeCompare(y.username));
       return withRenewHeaders(J(200, { users: out }), s);
     }
@@ -929,6 +931,7 @@ async function handleAuthGroup(req, env, url) {
         const key = String(b.apiKey).trim();
         if (!(await keyOk(env, key))) return J(400, { error: "The API key was rejected by the upstream panel. Check it and try again." });
         u.apiKey = key;
+        if (exists && u.status === "approved") { u.status = "active"; u.disabled = false; }
       }
       if (!exists) {
         try {
@@ -942,9 +945,12 @@ async function handleAuthGroup(req, env, url) {
       if (Number.isNaN(rt)) return J(400, { error: "Payout % must be a whole number from 1 to 100" });
       if (rt !== null) u.rate = rt;
       if (!u.hash) return J(400, { error: "Password required for a new user" });
-      if (!u.apiKey && (!exists || stOf(u) === "active")) return J(400, { error: "API key required" });
+      if (!u.apiKey) {
+        if (!exists) u.status = "approved"; // created without an API key: waits for the key
+        else if (stOf(u) === "active") return J(400, { error: "API key required" });
+      }
       users[k] = u; await saveUsers(env, users);
-      return withRenewHeaders(J(200, { ok: true }), s);
+      return withRenewHeaders(J(200, { ok: true, status: stOf(u) }), s);
     }
     return J(400, { error: "Bad request" });
   }
