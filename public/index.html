@@ -216,7 +216,8 @@ header{margin-bottom:3px}
 .rr{grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:5px 10px;border-radius:14px;margin-bottom:6px;min-height:38px}
 .rr .rn{font-size:13px}.rr .rn small{font-size:10px}
 .rr button{height:28px;padding:0 14px;font-size:12px}
-#qm{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(10,12,30,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#qm,#am{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(10,12,30,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#am{z-index:80}
 .qbox{width:100%;max-width:310px;border-radius:22px;padding:16px;background:#fff;color:#12152b;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .qbox{background:#1b1f3a;color:#f1f3ff}}
 :root[data-theme="dark"] .qbox{background:#1b1f3a;color:#f1f3ff}
@@ -891,10 +892,12 @@ button.stc.on small,button.stc.on span{color:rgba(255,255,255,.85)}
 <div id="cm" hidden><div class="pbox" role="dialog" aria-modal="true" aria-label="CLI Search">
 <div class="phd"><div><b>CLI Search</b><small>Find the ranges that run a sender</small></div><button class="ghost" id="cmx" aria-label="Close">&#10005;</button></div>
 <div class="cmbar"><input id="cmq" type="search" placeholder="CLI…" enterkeyhint="search" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Search CLI"><button id="cmgo">Search</button></div>
-<div class="prog" id="cmprog"></div><div id="cmerr"></div><div id="cmlist"></div></div></div>
+<div id="amwrap" hidden><div class="cmbar"><input id="amq" type="search" placeholder="Add ranges: search range name\u2026" enterkeyhint="search" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Search ranges to add"><button id="amgo">Search</button></div></div>
+<div class="prog" id="cmprog"></div><div id="cmerr"></div><div id="cmlist"></div><div class="prog" id="amprog"></div><div id="amerr"></div><div id="amlist"></div></div></div>
 <div id="sm" hidden><div class="qbox" role="dialog" aria-modal="true" aria-label="Star number"><h3>&#9733; Star number</h3><div class="qs" id="sms"></div><input id="smi" type="text" placeholder="Note" autocomplete="off" autocapitalize="none" enterkeyhint="done"><div class="scnt" id="smc">0</div><div class="qa"><button class="ghost" id="smx">Cancel</button><button id="smok">Save</button><button class="ghost" id="smd" hidden>Remove star</button></div></div></div>
 <div id="pwm" hidden><div class="qbox" role="dialog" aria-modal="true" aria-label="Notes"><h3>Copy note</h3><div class="qs">Tap the circle to choose which note gets copied. Saved to your cloud.</div><div id="pwl"></div><div class="qa"><button class="ghost" id="pwx">Cancel</button><button id="pwok">Save</button></div></div></div>
 <div id="qm" hidden><div class="qbox"><h3 id="qt"></h3><div class="qs" id="qs"></div><input id="qn" type="number" min="1" inputmode="numeric"><div class="qe" id="qe"></div><div class="qa"><button class="ghost" id="qc">Cancel</button><button id="qok">Confirm</button></div></div></div>
+<div id="am" hidden><div class="qbox"><h3 id="amt"></h3><div class="qs" id="ams"></div><input id="amn" type="number" min="1" max="500" inputmode="numeric" placeholder="How many?"><div class="qe" id="ame"></div><div class="qa"><button class="ghost" id="amc">Cancel</button><button id="amok">Allocate</button></div></div></div>
 <script>
 const API="/api/messages";
 /* Stay logged in: one retry on a 401 (a short server hiccup must not log you out) and pick up renewed login tokens. */
@@ -1019,7 +1022,7 @@ async function run(withToday){
 function logout(msg){
  ruser="";
  sS("msp_sess","");sS("msp_role","");sS("msp_who","");$("who").hidden=true;$("bell").hidden=true;$("nm").hidden=true;$("tm").hidden=true;NT=null;$("pm").hidden=true;W=null;AW=null;delete $("app").dataset.mode;
- cancel=true;setAuto(0);all=[];todayMsgs=[];todayCount=0;nums=[];ASG={};weekMsgs=[];custom=false;rr=[];rres="";cmres=[];cmseq++;$("cm").hidden=true;$("cmq").value="";$("cmlist").innerHTML="";$("cmprog").textContent="";$("cmerr").innerHTML="";$("rq").value="";rrender();show(false);
+ cancel=true;setAuto(0);all=[];todayMsgs=[];todayCount=0;nums=[];ASG={};weekMsgs=[];custom=false;rr=[];rres="";cmres=[];cmseq++;amOn=false;amres=[];amseq++;amctx=null;$("am").hidden=true;$("amwrap").hidden=true;$("amlist").innerHTML="";$("amprog").textContent="";$("amerr").innerHTML="";$("cm").hidden=true;$("cmq").value="";$("cmlist").innerHTML="";$("cmprog").textContent="";$("cmerr").innerHTML="";$("rq").value="";rrender();show(false);
  $("lerr").innerHTML=msg?'<div class="err">'+esc(msg)+'</div>':"";
 }
 const gS=k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}},sS=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
@@ -1432,8 +1435,8 @@ $("nlist").addEventListener("click",async e=>{
 
 
 /* ===== Request numbers ===== */
-let rr=[],ruser="",rmax=30,rbusy=false,rres="",qctx=null,cmode=false,cres=[],cbusy=false,cseq=0,cmseq=0,cmbusy=false,cmres=[];
-const RERR={user_not_found:"Username not found. Check it and try again.",username_required:"Enter your username first.",none_available:"No numbers are available in that range right now.",not_configured:"Request service is not set up yet. Tell the admin.",rate_limited:"Too many requests. Wait a minute and try again.",bad_request:"Invalid request.",upstream:"The panel could not be reached. Try again shortly.",cli_not_configured:"CLI search is not configured.",cli_upstream:"The CLI search failed. Try again shortly."};
+let rr=[],ruser="",rmax=30,rbusy=false,rres="",qctx=null,cmode=false,cres=[],cbusy=false,cseq=0,cmseq=0,cmbusy=false,cmres=[],amOn=false,amseq=0,ambusy=false,amres=[],amctx=null;
+const RERR={user_not_found:"Username not found. Check it and try again.",username_required:"Enter your username first.",none_available:"No numbers are available in that range right now.",not_configured:"Request service is not set up yet. Tell the admin.",rate_limited:"Too many requests. Wait a minute and try again.",bad_request:"Invalid request.",upstream:"The panel could not be reached. Try again shortly.",cli_not_configured:"CLI search is not configured.",alloc_off:"Range allocation is not enabled for your account.",alloc_not_configured:"Range allocation is not set up yet. Tell the admin.",cli_upstream:"The CLI search failed. Try again shortly."};
 async function rcall(url,init){
  let r;try{r=await fetch(url,init||{cache:"no-store"})}catch(e){throw new Error("Could not reach the server. Check your connection.")}
  let j={};try{j=await r.json()}catch(e){}
@@ -1506,7 +1509,7 @@ function ctoItems(data){
   return{range:rk?String(it[rk]):"",last,extra};
  }).filter(x=>x&&x.range);
 }
-function cmOpen(){$("cm").hidden=false;setTimeout(()=>$("cmq").focus(),60)}
+function cmOpen(){$("cm").hidden=false;$("amwrap").hidden=!amOn;amInit();setTimeout(()=>$("cmq").focus(),60)}
 function cmClose(){$("cm").hidden=true}
 function cmRender(){
  const idx=new Map();
@@ -1541,6 +1544,59 @@ $("cmx").onclick=cmClose;
 $("cm").addEventListener("click",e=>{if(e.target===$("cm"))cmClose()});
 $("cmgo").onclick=cmGo;
 $("cmq").addEventListener("keydown",e=>{if(e.key==="Enter")cmGo()});
+
+/* ===== Add ranges (allocate) inside the CLI popup. Admin decides who sees it. ===== */
+async function amInit(){
+ try{
+  const j=await rcall("/api/allocate?status=1",{cache:"no-store",headers:{"x-session":gS("msp_sess")}});
+  amOn=!!j.enabled;
+ }catch(e){return}
+ $("amwrap").hidden=!amOn;
+}
+async function amGo(){
+ const v=$("amq").value.trim();if(!v){$("amq").focus();return}
+ if(ambusy)return;
+ ambusy=true;$("amgo").disabled=true;$("amerr").innerHTML="";$("amlist").innerHTML="";$("amprog").textContent="Searching ranges\u2026";const my=++amseq;
+ try{
+  const j=await rcall("/api/allocate?q="+encodeURIComponent(v),{cache:"no-store",headers:{"x-session":gS("msp_sess")}});
+  if(my!==amseq)return;
+  amres=j.rows||[];
+  $("amprog").textContent=amres.length+" range"+(amres.length===1?"":"s")+" found";
+  $("amlist").innerHTML=amres.length?amres.map((x,i)=>`<div class="rr cr"><div class="rn"><b>${esc(x.name)}</b><small>${esc(x.prefix||"")}</small></div><button data-areq="${i}">Request</button></div>`).join(""):'<div class="empty">No ranges found.</div>';
+ }catch(e){
+  if(my!==amseq)return;
+  amres=[];$("amprog").textContent="";$("amerr").innerHTML='<div class="err">'+esc(e.message)+'</div>';
+ }finally{ambusy=false;$("amgo").disabled=false}
+}
+function amClose(){if(ambusy)return;$("am").hidden=true;amctx=null}
+function amOpen(i){
+ const x=amres[i];if(!x)return;
+ amctx={name:x.name};$("amt").textContent=x.name;$("ams").textContent="Max 500 per request";
+ $("amn").value="";$("ame").textContent="";$("am").hidden=false;setTimeout(()=>$("amn").focus(),50);
+}
+async function amDo(){
+ if(!amctx||ambusy)return;
+ const n=Number($("amn").value);
+ if(!Number.isInteger(n)||n<1||n>500){$("ame").textContent="Enter a quantity from 1 to 500.";return}
+ const name=amctx.name;
+ ambusy=true;$("amok").disabled=true;$("amc").disabled=true;$("amn").disabled=true;$("ame").textContent="";$("ams").textContent="Allocating\u2026 this can take up to a minute.";
+ let ok=false;
+ try{
+  const j=await rcall("/api/allocate",{method:"POST",headers:{"Content-Type":"application/json","x-session":gS("msp_sess")},body:JSON.stringify({range:name,amount:n})});
+  ok=true;
+  $("amerr").innerHTML="";
+  $("amprog").textContent="\u2713 "+j.allocated+" number"+(j.allocated===1?"":"s")+" allocated from "+name;
+ }catch(e){$("ame").textContent=e.message}
+ finally{ambusy=false;$("amok").disabled=false;$("amc").disabled=false;$("amn").disabled=false;$("ams").textContent="Max 500 per request"}
+ if(ok){$("am").hidden=true;amctx=null;if(gS("msp_who"))rload(true).catch(()=>{})}
+}
+$("amgo").onclick=amGo;
+$("amq").addEventListener("keydown",e=>{if(e.key==="Enter")amGo()});
+$("amlist").addEventListener("click",e=>{const b=e.target.closest("[data-areq]");if(b)amOpen(Number(b.dataset.areq))});
+$("amc").onclick=amClose;
+$("amok").onclick=amDo;
+$("amn").addEventListener("keydown",e=>{if(e.key==="Enter")amDo()});
+$("am").addEventListener("click",e=>{if(e.target===$("am"))amClose()});
 $("cmlist").addEventListener("click",async e=>{
  const cc=e.target.closest("[data-ccopy]");
  if(cc){const ok=await copyText(cc.dataset.ccopy);const o=cc.textContent;cc.textContent=ok?"Copied":"Failed";setTimeout(()=>cc.textContent=o,1200);return}
@@ -1858,6 +1914,7 @@ ${!act?`<h4>Activation</h4><div class="umcard">${st==="pending"?'<div class="umh
 <h4>Account</h4><div class="umcard">${row("Website username",d.username)}${row("Phone",d.phone||"",{fld:"phone"})}${row("Website password",d.pw||"",{secret:1,fld:"password"})}${row("upstream panel username",d.username)}${row("upstream panel password",d.upstreamPw||"",{secret:1})}${row("API key",d.apiKey||"",{secret:1,fld:st!=="pending"?"apiKey":""})}</div>
 ${d.pw?"":'<div class="umhint">The website password is not stored for this older account. Use Edit on the password row to set one and see it here.</div>'}
 ${act?`<h4>Limits</h4><div class="umcard">${row("Daily limit",String(d.limit),{fld:"limit",a:"setlimit"})}${row("Payout %",String(d.rate),{fld:"rate",a:"setrate",suf:"%"})}<div class="umhint" style="margin:6px 0 8px">Payout method: ${d.payout?esc(payTxt(d.payout)):"not set by the user yet"}</div></div>
+<h4>Features</h4><div class="umcard"><div class="umhint" style="margin:6px 0 8px">Add ranges (allocate) inside CLI Search: <b>${d.allocate?"ON":"OFF"}</b></div><button id="umAL" class="wide ghost" style="margin:6px 0 10px">${d.allocate?"Turn off":"Turn on"}</button></div>
 <h4>Income</h4><div class="umcard"><button id="umW" class="wide ghost" style="margin:10px 0">Weekly income \u203a</button></div>
 <h4>Actions</h4><div class="umfoot"><button class="ghost" id="umR">Reset today</button><button class="ghost" id="umD">${d.disabled?"Enable":"Disable"}</button><button class="ghost dng" id="umX">Delete user</button></div>`:`<div class="umfoot" style="margin-top:14px"><button class="ghost dng" id="umX">Delete user</button></div>`}
 <div id="umerr" style="margin-top:10px"></div><div class="umhint" style="text-align:center;opacity:.5;margin-top:8px">panel v3</div></div></div>`;
@@ -1888,6 +1945,7 @@ ${act?`<h4>Limits</h4><div class="umcard">${row("Daily limit",String(d.limit),{f
   else if(id==="umAct"){$("umKw").hidden=false;$("umK").focus()}
   else if(id==="umV")run(async()=>{await acall({action:"activate",username:name,apiKey:$("umK").value.trim()});await reopen()});
   else if(id==="umR")run(async()=>{if(!confirm("Reset today's count for "+name+"?"))return;await acall({action:"resetlimit",username:name});await reopen()});
+  else if(id==="umAL")run(async()=>{await acall({action:"setallocate",username:name,on:!d.allocate});await reopen()});
   else if(id==="umD")run(async()=>{await acall({action:"toggle",username:name});await reopen()});
   else if(id==="umX")run(async()=>{if(!confirm("Delete user "+name+"?"))return;await acall({action:"delete",username:name});umClose();await aload()});
  };
