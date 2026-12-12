@@ -62,6 +62,8 @@ async function getConfig(env, fresh=false) {
     SITE_NAME: c.siteName || "SMS Solution",
     RAILWAY_APP_URL: c.railwayUrl || env.RAILWAY_APP_URL || "",
     RAILWAY_API_SECRET: c.railwaySecretEnc ? await decryptConfigSecret(env,c.railwaySecretEnc) : (env.RAILWAY_API_SECRET || ""),
+    ALLOCATOR_URL: c.allocatorUrl || env.ALLOCATOR_URL || "",
+    ALLOCATOR_SECRET: c.allocatorSecretEnc ? await decryptConfigSecret(env,c.allocatorSecretEnc) : (env.ALLOCATOR_SECRET || ""),
     MASTER_KEY: env.MASTER_KEY || ""
   };
   if (legacy && env.ADMIN_PASS) out.ADMIN_PASS_HASH=await hashPw(env.ADMIN_PASS);
@@ -128,12 +130,16 @@ async function setupRoute(req, env) {
     const railwayUrl=String(b.railwayUrl ?? old.RAILWAY_APP_URL ?? "").trim().replace(/\/+$/,"");
     if (railwayUrl && !validPanelUrl(railwayUrl)) return J(400,{error:"Enter a valid HTTPS Railway app URL."});
     const railwaySecret=String(b.railwaySecret||"").trim();
+    const allocatorUrl=String(b.allocatorUrl ?? old.ALLOCATOR_URL ?? "").trim().replace(/\/+$/,"");
+    if (allocatorUrl && !validPanelUrl(allocatorUrl)) return J(400,{error:"Enter a valid HTTPS allocator URL."});
+    const allocatorSecret=String(b.allocatorSecret||"").trim();
     const storedCfg=await env.DB.get("config",{type:"json"});
     const next={
       adminUser:adminUser||old.ADMIN_USER, adminPassHash:adminPass?await hashPw(adminPass):old.ADMIN_PASS_HASH,
       agentTokenEnc:agentToken?await encryptConfigSecret(env,agentToken):(await env.DB.get("config",{type:"json"}))?.agentTokenEnc || (old.AGENT_TOKEN?await encryptConfigSecret(env,old.AGENT_TOKEN):""),
       panelUrl, ratePercent:rate, dailyLimit:limit, weekStart:week, telegramUsername:telegram, siteName,
-      railwayUrl,
+      railwayUrl, allocatorUrl,
+      allocatorSecretEnc:allocatorSecret?await encryptConfigSecret(env,allocatorSecret):(storedCfg?.allocatorSecretEnc || (old.ALLOCATOR_SECRET?await encryptConfigSecret(env,old.ALLOCATOR_SECRET):"")),
       railwaySecretEnc:railwaySecret?await encryptConfigSecret(env,railwaySecret):(storedCfg?.railwaySecretEnc || (old.RAILWAY_API_SECRET?await encryptConfigSecret(env,old.RAILWAY_API_SECRET):""))
     };
     if (!next.adminUser||!next.adminPassHash||!next.agentTokenEnc||!next.panelUrl) return J(400,{error:"Admin username, password and API token are required for the first setup."});
@@ -145,7 +151,7 @@ async function setupRoute(req, env) {
 function validPanelUrl(v) { try { const u=new URL(v); return u.protocol==="https:" && !u.username && !u.password; } catch (_) { return false; } }
 async function setupPublicConfig(env) {
   const c=await getConfig(env,true);
-  return {configured:c.configured,adminUser:c.ADMIN_USER||"",adminPassSet:!!c.ADMIN_PASS_HASH,agentTokenLast4:last4(c.AGENT_TOKEN),panelUrl:c.PANEL_URL||"",ratePercent:Number(c.RATE_PERCENT),dailyLimit:Number(c.DAILY_LIMIT),weekStart:String(c.WEEK_START),telegramUsername:c.TELEGRAM_USERNAME||"",siteName:c.SITE_NAME||"SMS Solution",railwayUrl:c.RAILWAY_APP_URL||"",railwaySecretLast4:last4(c.RAILWAY_API_SECRET)};
+  return {configured:c.configured,adminUser:c.ADMIN_USER||"",adminPassSet:!!c.ADMIN_PASS_HASH,agentTokenLast4:last4(c.AGENT_TOKEN),panelUrl:c.PANEL_URL||"",ratePercent:Number(c.RATE_PERCENT),dailyLimit:Number(c.DAILY_LIMIT),weekStart:String(c.WEEK_START),telegramUsername:c.TELEGRAM_USERNAME||"",siteName:c.SITE_NAME||"SMS Solution",railwayUrl:c.RAILWAY_APP_URL||"",railwaySecretLast4:last4(c.RAILWAY_API_SECRET),allocatorUrl:c.ALLOCATOR_URL||"",allocatorSecretLast4:last4(c.ALLOCATOR_SECRET)};
 }
 
 // ===================== small helpers =====================
@@ -870,7 +876,7 @@ async function handleAuthGroup(req, env, url) {
         pw: await decStr(env, u.pwEnc), upstreamPw: await decStr(env, u.upstreamPwEnc), apiKey: u.apiKey || "",
         used: e && e.day === dayKey() ? e.count : 0, limit: userLimit(u, env), rate: userRate(u, env),
         payout: u.payout && u.payout.method ? { method: u.payout.method, account: u.payout.account } : null,
-        createdAt: u.createdAt || null,
+        createdAt: u.createdAt || null, allocate: !!u.allocate,
       }), s);
     }
     if (act === "approve") {
@@ -903,6 +909,11 @@ async function handleAuthGroup(req, env, url) {
       if (!exists) return J(404, { error: "Not found" });
       users[k].disabled = !users[k].disabled; await saveUsers(env, users);
       return withRenewHeaders(J(200, { ok: true }), s);
+    }
+    if (act === "setallocate") {
+      if (!exists) return J(404, { error: "Not found" });
+      users[k].allocate = !!b.on; await saveUsers(env, users);
+      return withRenewHeaders(J(200, { ok: true, allocate: users[k].allocate }), s);
     }
     if (act === "setlimit") {
       if (!exists) return J(404, { error: "Not found" });
@@ -1208,6 +1219,57 @@ async function handleCliSearch(req, env, url) {
   }
 }
 
+// ===================== Range allocate (admin decides which users get it; lives inside the CLI popup) =====================
+// Needs ALLOCATOR_URL and ALLOCATOR_SECRET (set on /setup). The browser never sees the secret.
+const ALLOC_MAX = 500;
+async function handleAllocate(req, env, url) {
+  const s = await getSession(req, env, env.SESSION_SECRET);
+  if (!s) return J(401, { error: "auth" });
+  const enabled = s.role === "admin" || !!(s.user && s.user.allocate);
+  if (req.method === "GET" && url.searchParams.get("status")) return withRenewHeaders(J(200, { enabled }), s);
+  if (!enabled) return withRenewHeaders(J(403, { error: "alloc_off" }), s);
+  const base = String(env.ALLOCATOR_URL || "").trim().replace(/\/+$/, "");
+  const secret = String(env.ALLOCATOR_SECRET || "").trim();
+  if (!base || !secret) return withRenewHeaders(J(503, { error: "alloc_not_configured" }), s);
+  const clean = v => String(v == null ? "" : v).replace(new RegExp(["la", "mix"].join(""), "gi"), "the panel").slice(0, 300);
+  // Never pass the backend's own 401/403 through: the browser would treat it as "session expired".
+  const fail = msg => withRenewHeaders(J(502, { error: "cli_upstream", msg }), s);
+  try {
+    if (req.method === "GET") {
+      const q = String(url.searchParams.get("q") || "").trim().slice(0, 80);
+      if (!q) return withRenewHeaders(J(400, { error: "bad_request" }), s);
+      const up = await fetch(base + "/ranges?q=" + encodeURIComponent(q), { headers: { "x-api-key": secret }, signal: AbortSignal.timeout(90000) });
+      let data = null; try { data = await up.json(); } catch (e) {}
+      if (!data || !up.ok) return fail(clean(data && data.error) || "The range search failed. Please try again.");
+      const rows = (Array.isArray(data.rows) ? data.rows : []).slice(0, 50).map(r => ({ name: String(r.name || "").slice(0, 120), prefix: String(r.prefix || "").slice(0, 20) })).filter(r => r.name);
+      return withRenewHeaders(J(200, { rows }), s);
+    }
+    if (req.method === "POST") {
+      let b = {}; try { b = await req.json(); } catch (e) {}
+      const range = String(b.range || "").trim().slice(0, 160);
+      const amount = Number(b.amount);
+      if (!range || !Number.isInteger(amount) || amount < 1 || amount > ALLOC_MAX) return withRenewHeaders(J(400, { error: "bad_request" }), s);
+      const up = await fetch(base + "/allocate", {
+        method: "POST",
+        headers: { "x-api-key": secret, "content-type": "application/json" },
+        body: JSON.stringify({ range, amount }),
+        signal: AbortSignal.timeout(110000),
+      });
+      let data = null; try { data = await up.json(); } catch (e) {}
+      if (!data) return fail("The backend returned an unexpected response. Check the panel before trying again.");
+      if (up.ok && data.ok) {
+        console.log("allocate", s.username, range, data.allocated);
+        return withRenewHeaders(J(200, { ok: true, allocated: Number(data.allocated) || 0, range: String(data.range || range) }), s);
+      }
+      return fail(clean(data.message || data.error) || "Allocation failed.");
+    }
+    return withRenewHeaders(J(405, { error: "bad_request" }), s);
+  } catch (e) {
+    // A POST that timed out may still have gone through: tell the user to check before retrying.
+    return fail(req.method === "POST" ? "No answer from the backend in time. Check your numbers before trying again." : "Could not reach the backend. Please try again shortly.");
+  }
+}
+
 // ===================== Worker entry: routes API, falls through to static assets =====================
 export default {
   async fetch(req, env, ctx) {
@@ -1245,6 +1307,9 @@ export default {
       }
       if (p === "/api/cli-search") {
         return await handleCliSearch(req, env, url);
+      }
+      if (p === "/api/allocate") {
+        return await handleAllocate(req, env, url);
       }
           } catch (e) {
       console.error("worker error", e && e.message);
