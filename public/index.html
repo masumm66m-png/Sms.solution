@@ -259,7 +259,7 @@ header .row{flex:none;gap:6px}
 .rbar input{flex:1 1 auto}
 #rsearch,#rreload{flex:none;width:36px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:999px}
 .rbar{gap:6px}.rbar input{flex:1 1 0;min-width:0}
-.rr.cr{grid-template-columns:minmax(0,1fr) auto}.rr.cr .rn{white-space:normal}.rr.cr .rn small{display:block;margin-top:1px}
+.rr.cr .rn small.rmemo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rr.cr{grid-template-columns:minmax(0,1fr) auto}.rr.cr .rn{white-space:normal}.rr.cr .rn small{display:block;margin-top:1px}
 .grp .nrow{grid-template-columns:minmax(0,1fr) auto;column-gap:8px}
 .grp .nrow>b{font-size:14px;letter-spacing:-.1px}
 .grp .nrow .acts{gap:5px}.acts button{padding:5px 10px;font-size:11px}.acts .clr{width:22px;padding:5px 0}
@@ -1529,7 +1529,8 @@ function ctoItems(data){
  }).filter(x=>x&&x.range);
 }
 const CRATES={};
-function cinfo(name){const x=CRATES[rkey(name)];return x?[x.rate?"$"+x.rate+"/SMS":"",x.perNum?x.perNum+" SMS per number":""].filter(Boolean).join(" \u00b7 "):""}
+function cmemo(name){const x=CRATES[rkey(name)];return x&&x.memo?x.memo:""}
+function cinfo(name){const x=CRATES[rkey(name)];return x?[x.rate?"$"+x.rate:"",x.perNum?x.perNum+" SMS per number":""].filter(Boolean).join(" \u00b7 "):""}
 async function cmRates(names,my){
  names=[...new Set(names)].filter(n=>!CRATES[rkey(n)]).slice(0,40);
  if(!names.length)return;
@@ -1539,6 +1540,7 @@ async function cmRates(names,my){
   for(const n in rt)CRATES[rkey(n)]=rt[n];
   if(my!==cmseq)return;
   document.querySelectorAll("#cmlist [data-rinfo]").forEach(el=>{el.textContent=cinfo(el.dataset.rinfo)});
+  document.querySelectorAll("#cmlist [data-rmemo]").forEach(el=>{el.textContent=cmemo(el.dataset.rmemo)});
  }catch(e){/* rates are optional */}
 }
 function cmBtn(){$("cmgo").disabled=cmbusy||ambusy}
@@ -1550,7 +1552,7 @@ function cmRender(){
  rr.forEach(x=>{const k=rkey(x.prefix);if(k&&!idx.has(k))idx.set(k,x)});
  $("cmlist").innerHTML=cmres.length?cmres.map(it=>{
   const x=idx.get(rkey(it.range));
-  return `<div class="rr cr"><div class="rn"><b>${esc(it.range)}</b><small>${esc(ctime(it.last))}${it.last===""&&it.extra?" \u00b7 "+esc(it.extra):""}</small><small class="rinfo" data-rinfo="${esc(it.range)}">${esc(cinfo(it.range))}</small></div><div class="acts"><button class="ghost" data-ccopy="${esc(it.range)}">Copy range</button>`+(x?`<button data-creq="${esc(x.id)}">Request</button>`:`<button disabled title="Not in your request list">Request</button>`)+(amOn?`<button class="ghost" data-cpanel="${esc(it.range)}">Add to Panel</button>`:"")+`</div></div>`;
+  return `<div class="rr cr"><div class="rn"><b>${esc(it.range)}</b><small>${esc(ctime(it.last))}${it.last===""&&it.extra?" \u00b7 "+esc(it.extra):""}</small><small class="rinfo" data-rinfo="${esc(it.range)}">${esc(cinfo(it.range))}</small><small class="rmemo" data-rmemo="${esc(it.range)}">${esc(cmemo(it.range))}</small></div><div class="acts"><button class="ghost" data-ccopy="${esc(it.range)}">Copy range</button>`+(x?`<button data-creq="${esc(x.id)}">Request</button>`:`<button disabled title="Not in your request list">Request</button>`)+(amOn?`<button class="ghost" data-cpanel="${esc(it.range)}">Add to Panel</button>`:"")+`</div></div>`;
  }).join(""):'<div class="empty">No ranges found for this sender.</div>';
 }
 async function cliSearch(cli){
@@ -1603,7 +1605,7 @@ async function amInit(){
 function amShow(rows){
  amres=rows;
  $("amprog").textContent=amres.length+" range"+(amres.length===1?"":"s")+" found";
- $("amlist").innerHTML=amres.length?amres.map((x,i)=>`<div class="rr cr"><div class="rn"><b>${esc(x.name)}</b><small>${esc([x.prefix||"",x.rate?"$"+x.rate+"/SMS":"",x.perNum?x.perNum+" SMS per number":""].filter(Boolean).join(" \u00b7 "))}</small></div><div class="acts"><button data-areq="${i}">Add to Panel</button></div></div>`).join(""):'<div class="empty">No ranges found.</div>';
+ $("amlist").innerHTML=amres.length?amres.map((x,i)=>`<div class="rr cr"><div class="rn"><b>${esc(x.name)}</b><small>${esc([x.rate?"$"+x.rate:"",x.perNum?x.perNum+" SMS per number":""].filter(Boolean).join(" \u00b7 "))}</small>${x.memo?`<small class="rmemo">${esc(x.memo)}</small>`:""}</div><div class="acts"><button data-areq="${i}">Add to Panel</button></div></div>`).join(""):'<div class="empty">No ranges found.</div>';
 }
 async function amGo(){
  const v=$("amq").value.trim();if(!v){$("amq").focus();return}
@@ -1636,7 +1638,7 @@ async function cpanelAdd(btn,range){
 function amClose(){if(ambusy)return;$("am").hidden=true;amctx=null}
 function amOpen(i){
  const x=amres[i];if(!x)return;
- amctx={name:x.name,info:[x.rate?"Rate $"+x.rate+"/SMS":"",x.perNum?x.perNum+" SMS per number":""].filter(Boolean).join(" \u00b7 ")};$("amt").textContent=x.name;$("ams").textContent=(amctx.info?amctx.info+" \u00b7 ":"")+"Max 500 per request";
+ amctx={name:x.name,info:[x.rate?"Rate $"+x.rate:"",x.perNum?x.perNum+" SMS per number":""].filter(Boolean).join(" \u00b7 ")};$("amt").textContent=x.name;$("ams").textContent=(amctx.info?amctx.info+" \u00b7 ":"")+"Max 500 per request";
  $("amn").value="";$("ame").textContent="";$("am").hidden=false;setTimeout(()=>$("amn").focus(),50);
 }
 async function amDo(){
