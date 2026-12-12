@@ -551,6 +551,13 @@ html[data-skin] #cm .pbox{background:var(--qbg);color:var(--text)}
 .cmbar{display:flex;gap:6px;align-items:center;margin-bottom:6px}
 .cmbar input{flex:1 1 0;min-width:0;margin-bottom:0!important}
 .cmbar button{flex:none;height:42px;padding:0 16px;border-radius:14px;font-size:13.5px}
+.cmbar2{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.cmbar2 input{flex:1 1 0;min-width:0;width:auto;margin-bottom:0!important;padding:0 11px;font-size:14px}
+.cmbar2 .cmic{flex:none;width:42px;height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:14px}
+#cm .rr.cr{grid-template-columns:minmax(0,1fr);gap:6px;padding:8px 10px}
+#cm .rr.cr .acts{display:flex;gap:6px}
+#cm .rr.cr .acts button{flex:1 1 0;min-width:0;height:30px;padding:0 6px;font-size:12px;white-space:nowrap;border-radius:11px}
+#cm .rr.cr .acts button:disabled{opacity:.45}
 #cm .prog{margin:4px 2px 8px}
 </style>
 <style>
@@ -891,8 +898,7 @@ button.stc.on small,button.stc.on span{color:rgba(255,255,255,.85)}
 <div id="tmList"></div></div></div>
 <div id="cm" hidden><div class="pbox" role="dialog" aria-modal="true" aria-label="CLI Search">
 <div class="phd"><div><b>CLI Search</b><small>Find the ranges that run a sender</small></div><button class="ghost" id="cmx" aria-label="Close">&#10005;</button></div>
-<div class="cmbar"><input id="cmq" type="search" placeholder="CLI…" enterkeyhint="search" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Search CLI"><button id="cmgo">Search</button></div>
-<div id="amwrap" hidden><div class="cmbar"><input id="amq" type="search" placeholder="Add ranges: search range name\u2026" enterkeyhint="search" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Search ranges to add"><button id="amgo">Search</button></div></div>
+<div class="cmbar2"><input id="cmq" type="search" placeholder="CLI…" enterkeyhint="search" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Search CLI"><input id="amq" type="search" placeholder="Range…" enterkeyhint="search" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Search ranges" hidden><button id="cmgo" class="cmic" title="Search" aria-label="Search"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button><button id="cmrl" class="ghost cmic" title="Reload (clear)" aria-label="Reload and clear"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div>
 <div class="prog" id="cmprog"></div><div id="cmerr"></div><div id="cmlist"></div><div class="prog" id="amprog"></div><div id="amerr"></div><div id="amlist"></div></div></div>
 <div id="sm" hidden><div class="qbox" role="dialog" aria-modal="true" aria-label="Star number"><h3>&#9733; Star number</h3><div class="qs" id="sms"></div><input id="smi" type="text" placeholder="Note" autocomplete="off" autocapitalize="none" enterkeyhint="done"><div class="scnt" id="smc">0</div><div class="qa"><button class="ghost" id="smx">Cancel</button><button id="smok">Save</button><button class="ghost" id="smd" hidden>Remove star</button></div></div></div>
 <div id="pwm" hidden><div class="qbox" role="dialog" aria-modal="true" aria-label="Notes"><h3>Copy note</h3><div class="qs">Tap the circle to choose which note gets copied. Saved to your cloud.</div><div id="pwl"></div><div class="qa"><button class="ghost" id="pwx">Cancel</button><button id="pwok">Save</button></div></div></div>
@@ -1022,7 +1028,7 @@ async function run(withToday){
 function logout(msg){
  ruser="";
  sS("msp_sess","");sS("msp_role","");sS("msp_who","");$("who").hidden=true;$("bell").hidden=true;$("nm").hidden=true;$("tm").hidden=true;NT=null;$("pm").hidden=true;W=null;AW=null;delete $("app").dataset.mode;
- cancel=true;setAuto(0);all=[];todayMsgs=[];todayCount=0;nums=[];ASG={};weekMsgs=[];custom=false;rr=[];rres="";cmres=[];cmseq++;amOn=false;amres=[];amseq++;amctx=null;$("am").hidden=true;$("amwrap").hidden=true;$("amlist").innerHTML="";$("amprog").textContent="";$("amerr").innerHTML="";$("cm").hidden=true;$("cmq").value="";$("cmlist").innerHTML="";$("cmprog").textContent="";$("cmerr").innerHTML="";$("rq").value="";rrender();show(false);
+ cancel=true;setAuto(0);all=[];todayMsgs=[];todayCount=0;nums=[];ASG={};weekMsgs=[];custom=false;rr=[];rres="";cmres=[];cmseq++;amOn=false;amres=[];amseq++;amctx=null;$("am").hidden=true;$("amq").hidden=true;$("amq").value="";$("cmq").value="";$("amlist").innerHTML="";$("amprog").textContent="";$("amerr").innerHTML="";$("cm").hidden=true;$("cmq").value="";$("cmlist").innerHTML="";$("cmprog").textContent="";$("cmerr").innerHTML="";$("rq").value="";rrender();show(false);
  $("lerr").innerHTML=msg?'<div class="err">'+esc(msg)+'</div>':"";
 }
 const gS=k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}},sS=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
@@ -1509,7 +1515,8 @@ function ctoItems(data){
   return{range:rk?String(it[rk]):"",last,extra};
  }).filter(x=>x&&x.range);
 }
-function cmOpen(){$("cm").hidden=false;$("amwrap").hidden=!amOn;amInit();setTimeout(()=>$("cmq").focus(),60)}
+function cmBtn(){$("cmgo").disabled=cmbusy||ambusy}
+function cmOpen(){$("cm").hidden=false;$("amq").hidden=!amOn;amInit();setTimeout(()=>$("cmq").focus(),60)}
 function cmClose(){$("cm").hidden=true}
 function cmRender(){
  const idx=new Map();
@@ -1517,12 +1524,12 @@ function cmRender(){
  rr.forEach(x=>{const k=rkey(x.prefix);if(k&&!idx.has(k))idx.set(k,x)});
  $("cmlist").innerHTML=cmres.length?cmres.map(it=>{
   const x=idx.get(rkey(it.range));
-  return `<div class="rr cr"><div class="rn"><b>${esc(it.range)}</b><small>${esc(ctime(it.last))}${it.last===""&&it.extra?" \u00b7 "+esc(it.extra):""}</small></div>`+(x?`<button data-creq="${esc(x.id)}">Request</button>`:`<button class="ghost" data-ccopy="${esc(it.range)}">Copy</button>`)+`</div>`;
+  return `<div class="rr cr"><div class="rn"><b>${esc(it.range)}</b><small>${esc(ctime(it.last))}${it.last===""&&it.extra?" \u00b7 "+esc(it.extra):""}</small></div><div class="acts"><button class="ghost" data-ccopy="${esc(it.range)}">Copy range</button>`+(x?`<button data-creq="${esc(x.id)}">Request</button>`:`<button disabled title="Not in your request list">Request</button>`)+(amOn?`<button class="ghost" data-cpanel="${esc(it.range)}">Add to Panel</button>`:"")+`</div></div>`;
  }).join(""):'<div class="empty">No ranges found for this sender.</div>';
 }
 async function cliSearch(cli){
  if(cmbusy)return;
- cmbusy=true;$("cmgo").disabled=true;$("cmerr").innerHTML="";$("cmlist").innerHTML="";
+ cmbusy=true;cmBtn();$("cmerr").innerHTML="";$("cmlist").innerHTML="";
  $("cmprog").textContent="Searching CLI\u2026";const my=++cmseq;
  try{
   const j=await rcall("/api/cli-search?cli="+encodeURIComponent(cli),{cache:"no-store",headers:{"x-session":gS("msp_sess")}});
@@ -1536,13 +1543,26 @@ async function cliSearch(cli){
   if(my!==cmseq)return;
   cmres=[];$("cmprog").textContent="";
   $("cmerr").innerHTML='<div class="err">'+esc(e.message)+'</div>';
- }finally{cmbusy=false;$("cmgo").disabled=false}
+ }finally{cmbusy=false;cmBtn()}
 }
-function cmGo(){const v=$("cmq").value.trim();if(!v){$("cmq").focus();return}cliSearch(v)}
+function cmGo(){
+ const c=$("cmq").value.trim(),a=amOn?$("amq").value.trim():"";
+ if(!c&&!a){(amOn&&!$("amq").hidden&&document.activeElement===$("amq")?$("amq"):$("cmq")).focus();return}
+ if(c)cliSearch(c);
+ if(a)amGo();
+}
+function cmReset(){
+ $("cmq").value="";$("amq").value="";
+ cmseq++;amseq++;cmres=[];amres=[];
+ $("cmprog").textContent="";$("cmerr").innerHTML="";$("cmlist").innerHTML="";
+ $("amprog").textContent="";$("amerr").innerHTML="";$("amlist").innerHTML="";
+ $("cmq").focus();
+}
 $("cliBtn").onclick=cmOpen;
 $("cmx").onclick=cmClose;
 $("cm").addEventListener("click",e=>{if(e.target===$("cm"))cmClose()});
 $("cmgo").onclick=cmGo;
+$("cmrl").onclick=cmReset;
 $("cmq").addEventListener("keydown",e=>{if(e.key==="Enter")cmGo()});
 
 /* ===== Add ranges (allocate) inside the CLI popup. Admin decides who sees it. ===== */
@@ -1551,22 +1571,40 @@ async function amInit(){
   const j=await rcall("/api/allocate?status=1",{cache:"no-store",headers:{"x-session":gS("msp_sess")}});
   amOn=!!j.enabled;
  }catch(e){return}
- $("amwrap").hidden=!amOn;
+ $("amq").hidden=!amOn;
+}
+function amShow(rows){
+ amres=rows;
+ $("amprog").textContent=amres.length+" range"+(amres.length===1?"":"s")+" found";
+ $("amlist").innerHTML=amres.length?amres.map((x,i)=>`<div class="rr cr"><div class="rn"><b>${esc(x.name)}</b><small>${esc(x.prefix||"")}</small></div><div class="acts"><button data-areq="${i}">Add to Panel</button></div></div>`).join(""):'<div class="empty">No ranges found.</div>';
 }
 async function amGo(){
  const v=$("amq").value.trim();if(!v){$("amq").focus();return}
  if(ambusy)return;
- ambusy=true;$("amgo").disabled=true;$("amerr").innerHTML="";$("amlist").innerHTML="";$("amprog").textContent="Searching ranges\u2026";const my=++amseq;
+ ambusy=true;cmBtn();$("amerr").innerHTML="";$("amlist").innerHTML="";$("amprog").textContent="Searching ranges\u2026";const my=++amseq;
  try{
   const j=await rcall("/api/allocate?q="+encodeURIComponent(v),{cache:"no-store",headers:{"x-session":gS("msp_sess")}});
   if(my!==amseq)return;
-  amres=j.rows||[];
-  $("amprog").textContent=amres.length+" range"+(amres.length===1?"":"s")+" found";
-  $("amlist").innerHTML=amres.length?amres.map((x,i)=>`<div class="rr cr"><div class="rn"><b>${esc(x.name)}</b><small>${esc(x.prefix||"")}</small></div><button data-areq="${i}">Request</button></div>`).join(""):'<div class="empty">No ranges found.</div>';
+  amShow(j.rows||[]);
  }catch(e){
   if(my!==amseq)return;
   amres=[];$("amprog").textContent="";$("amerr").innerHTML='<div class="err">'+esc(e.message)+'</div>';
- }finally{ambusy=false;$("amgo").disabled=false}
+ }finally{ambusy=false;cmBtn()}
+}
+/* "Add to Panel" on a CLI result: search that range inside the panel list, then ask for the quantity. */
+let apbusy=false;
+async function cpanelAdd(btn,range){
+ if(apbusy||ambusy)return;
+ apbusy=true;const o=btn.textContent;btn.disabled=true;btn.textContent="Searching\u2026";$("cmerr").innerHTML="";
+ try{
+  const j=await rcall("/api/allocate?q="+encodeURIComponent(range),{cache:"no-store",headers:{"x-session":gS("msp_sess")}});
+  const rows=j.rows||[],k=rkey(range);
+  const hit=rows.find(r=>rkey(r.name)===k)||rows.find(r=>rkey(r.prefix)===k)||(rows.length===1?rows[0]:null);
+  if(hit){amres=[hit];amOpen(0)}
+  else if(rows.length){amShow(rows);$("amerr").innerHTML="";$("amprog").textContent=rows.length+" ranges found \u2014 pick the exact one"}
+  else $("cmerr").innerHTML='<div class="err">'+esc("Range not found in the panel: "+range)+'</div>';
+ }catch(e){$("cmerr").innerHTML='<div class="err">'+esc(e.message)+'</div>'}
+ finally{apbusy=false;btn.disabled=false;btn.textContent=o}
 }
 function amClose(){if(ambusy)return;$("am").hidden=true;amctx=null}
 function amOpen(i){
@@ -1579,7 +1617,7 @@ async function amDo(){
  const n=Number($("amn").value);
  if(!Number.isInteger(n)||n<1||n>500){$("ame").textContent="Enter a quantity from 1 to 500.";return}
  const name=amctx.name;
- ambusy=true;$("amok").disabled=true;$("amc").disabled=true;$("amn").disabled=true;$("ame").textContent="";$("ams").textContent="Allocating\u2026 this can take up to a minute.";
+ ambusy=true;cmBtn();$("amok").disabled=true;$("amc").disabled=true;$("amn").disabled=true;$("ame").textContent="";$("ams").textContent="Allocating\u2026 this can take up to a minute.";
  let ok=false;
  try{
   const j=await rcall("/api/allocate",{method:"POST",headers:{"Content-Type":"application/json","x-session":gS("msp_sess")},body:JSON.stringify({range:name,amount:n})});
@@ -1587,11 +1625,10 @@ async function amDo(){
   $("amerr").innerHTML="";
   $("amprog").textContent="\u2713 "+j.allocated+" number"+(j.allocated===1?"":"s")+" allocated from "+name;
  }catch(e){$("ame").textContent=e.message}
- finally{ambusy=false;$("amok").disabled=false;$("amc").disabled=false;$("amn").disabled=false;$("ams").textContent="Max 500 per request"}
+ finally{ambusy=false;cmBtn();$("amok").disabled=false;$("amc").disabled=false;$("amn").disabled=false;$("ams").textContent="Max 500 per request"}
  if(ok){$("am").hidden=true;amctx=null;if(gS("msp_who"))rload(true).catch(()=>{})}
 }
-$("amgo").onclick=amGo;
-$("amq").addEventListener("keydown",e=>{if(e.key==="Enter")amGo()});
+$("amq").addEventListener("keydown",e=>{if(e.key==="Enter")cmGo()});
 $("amlist").addEventListener("click",e=>{const b=e.target.closest("[data-areq]");if(b)amOpen(Number(b.dataset.areq))});
 $("amc").onclick=amClose;
 $("amok").onclick=amDo;
@@ -1600,6 +1637,8 @@ $("am").addEventListener("click",e=>{if(e.target===$("am"))amClose()});
 $("cmlist").addEventListener("click",async e=>{
  const cc=e.target.closest("[data-ccopy]");
  if(cc){const ok=await copyText(cc.dataset.ccopy);const o=cc.textContent;cc.textContent=ok?"Copied":"Failed";setTimeout(()=>cc.textContent=o,1200);return}
+ const cp=e.target.closest("[data-cpanel]");
+ if(cp){cpanelAdd(cp,cp.dataset.cpanel);return}
  const cr=e.target.closest("[data-creq]");
  if(cr){const x=rr.find(r=>String(r.id)===cr.dataset.creq);if(!x)return;cmClose();document.querySelector('.tabs button[data-t="req"]').click();qopen(x)}
 });
