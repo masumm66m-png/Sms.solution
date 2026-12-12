@@ -796,32 +796,18 @@ button.stc.on small,button.stc.on span{color:rgba(255,255,255,.85)}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 input,select,textarea,button{touch-action:manipulation}
 
-/* ===== floating dock tab bar (v2) ===== */
+/* ===== slim tab bar: original look, only the stray streak line removed ===== */
 #app>.tabs::after{display:none!important}
-#app>.tabs{width:min(360px,calc(100% - 32px));padding:5px;gap:0;border-radius:26px;overflow:hidden;
- background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03)),rgba(18,12,8,.55);
- border:1px solid rgba(255,255,255,.14);
- box-shadow:0 18px 40px rgba(0,0,0,.45),0 2px 0 rgba(255,255,255,.06) inset,0 0 0 .5px rgba(0,0,0,.4);
- -webkit-backdrop-filter:blur(30px) saturate(200%);backdrop-filter:blur(30px) saturate(200%)}
-html[data-skin="lavender"] #app>.tabs,html[data-skin="mint"] #app>.tabs{background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.6));border-color:rgba(255,255,255,.95);box-shadow:0 14px 34px rgba(60,40,120,.18),inset 0 1px 0 #fff}
-#app>.tabs .ind{top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/3);border-radius:21px;
- background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 55%),linear-gradient(135deg,var(--g2,var(--accent)),var(--accent));
- box-shadow:0 6px 18px var(--glow,rgba(74,90,240,.45)),inset 0 1px 0 rgba(255,255,255,.55);
- transition:transform .45s cubic-bezier(.3,1.35,.5,1)}
-#app>.tabs button,#app>.tabs button.on{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
- padding:8px 0 7px;font-size:11px;font-weight:700;letter-spacing:.2px;line-height:1.1;
- color:var(--muted);-webkit-tap-highlight-color:transparent;transition:color .25s}
-#app>.tabs button.on{color:#fff!important}
-html[data-skin="lavender"] #app>.tabs button:not(.on),html[data-skin="mint"] #app>.tabs button:not(.on){color:#6b6485}
-#app>.tabs button::before{content:"";width:21px;height:21px;background:currentColor;
- -webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;transition:transform .3s cubic-bezier(.34,1.8,.5,1)}
-#app>.tabs button.on::before{transform:translateY(-1px) scale(1.12)}
-#app>.tabs button:active::before{transform:scale(.9)}
-#app>.tabs button[data-t="msg"]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 20.5l1.6-5A8.4 8.4 0 1 1 21 11.5z'/%3E%3Cpath d='M8.5 10.5h7M8.5 13.8h4.5'/%3E%3C/svg%3E")}
-#app>.tabs button[data-t="num"]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6.5' y='2.5' width='11' height='19' rx='3'/%3E%3Cpath d='M10.5 18.5h3'/%3E%3Cpath d='M10 7.5h4M10 11h4'/%3E%3C/svg%3E")}
-#app>.tabs button[data-t="req"]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.5 3 10.5 14'/%3E%3Cpath d='M21.5 3 15 21l-4.5-7L3.5 9.5z'/%3E%3C/svg%3E")}
-#body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
-@media (prefers-reduced-transparency:reduce){#app>.tabs{background:var(--opq)}}
+#app>.tabs{overflow:hidden}
+#app>.tabs button,#app>.tabs button.on{padding:7px 0;font-size:13px}
+#body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+
+/* ===== CLI search: slimmer boxes ===== */
+.cmbar2{gap:6px;margin-bottom:6px}
+#cm .cmbar2 input{height:34px;padding:0 14px;border-radius:999px;font-size:14px;line-height:34px;-webkit-appearance:none;appearance:none}
+#cm .cmbar2 input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+#cm .cmbar2 .cmic{width:34px;height:34px;border-radius:50%}
+#cm .cmbar2 .cmic svg{width:16px;height:16px}
 </style>
 </head>
 <body>
