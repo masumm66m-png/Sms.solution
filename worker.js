@@ -1219,6 +1219,62 @@ async function handleCliSearch(req, env, url) {
   }
 }
 
+
+// ===================== CLI range rates (rate + SMS-per-number shown next to each CLI result) =====================
+// The browser sends range names; we ask the allocator for the panel rate, then return ONLY this user's
+// payout-% rate and the per-number limit. The raw panel rate and memo never leave the server.
+const RRATE_KEY = "rrates", RRATE_TTL = 30 * 60 * 1000;
+async function handleCliRates(req, env) {
+  const s = await getSession(req, env, env.SESSION_SECRET);
+  if (!s) return J(401, { error: "auth" });
+  if (req.method !== "POST") return withRenewHeaders(J(405, { error: "bad_request" }), s);
+  let b = {}; try { b = await req.json(); } catch (e) {}
+  const names = [...new Set((Array.isArray(b.names) ? b.names : []).map(n => String(n || "").trim().slice(0, 160)).filter(Boolean))].slice(0, 40);
+  if (!names.length) return withRenewHeaders(J(400, { error: "bad_request" }), s);
+  const base = String(env.ALLOCATOR_URL || "").trim().replace(/\/+$/, "");
+  const secret = String(env.ALLOCATOR_SECRET || "").trim();
+  if (!base || !secret) return withRenewHeaders(J(200, { rates: {} }), s);
+  const pct = userRate(s.user, env);
+  const cache = await kvGetJSON(env, RRATE_KEY, {});
+  const now = Date.now(), raw = {}, missing = [];
+  for (const n of names) {
+    const c = cache[rkeyS(n)];
+    if (c && now - c.ts < RRATE_TTL) raw[n] = c; else missing.push(n);
+  }
+  if (missing.length) {
+    try {
+      const up = await fetch(base + "/rates", {
+        method: "POST",
+        headers: { "x-api-key": secret, "content-type": "application/json" },
+        body: JSON.stringify({ names: missing }),
+        signal: AbortSignal.timeout(100000),
+      });
+      let data = null; try { data = await up.json(); } catch (e) {}
+      if (up.ok && data && data.rates) {
+        let changed = false;
+        for (const n of missing) {
+          const r = data.rates[n]; if (!r) continue;
+          const m = String(r.rate || "").match(/\d+(?:\.\d+)?/);
+          const pn = Number(r.perNum);
+          const e = { rate: m ? m[0] : "", perNum: Number.isInteger(pn) && pn > 0 ? pn : null, ts: now };
+          raw[n] = e; cache[rkeyS(n)] = e; changed = true;
+        }
+        if (changed) {
+          if (Object.keys(cache).length > 3000) for (const k of Object.keys(cache)) if (now - cache[k].ts > RRATE_TTL) delete cache[k];
+          if (Object.keys(cache).length <= 3000) await kvPutJSON(env, RRATE_KEY, cache);
+          await rememberPerNum(env, missing.filter(n => raw[n]).map(n => ({ name: n, perNum: raw[n].perNum })));
+        }
+      }
+    } catch (e) { /* rates are optional: CLI search keeps working without them */ }
+  }
+  const rates = {};
+  for (const n of names) {
+    const r = raw[n]; if (!r) continue;
+    rates[n] = { rate: r.rate ? clientRate(r.rate, pct) : "", perNum: r.perNum || null };
+  }
+  return withRenewHeaders(J(200, { rates }), s);
+}
+
 // ===================== Range allocate (admin decides which users get it; lives inside the CLI popup) =====================
 // Needs ALLOCATOR_URL and ALLOCATOR_SECRET (set on /setup). The browser never sees the secret.
 const ALLOC_MAX = 500;
@@ -1341,6 +1397,9 @@ export default {
       }
       if (p === "/api/cli-search") {
         return await handleCliSearch(req, env, url);
+      }
+      if (p === "/api/cli-rates") {
+        return await handleCliRates(req, env);
       }
       if (p === "/api/allocate") {
         return await handleAllocate(req, env, url);
