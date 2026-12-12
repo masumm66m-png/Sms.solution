@@ -558,6 +558,7 @@ html[data-skin] #cm .pbox{background:var(--qbg);color:var(--text)}
 #cm .rr.cr .acts{display:flex;gap:6px}
 #cm .rr.cr .acts button{flex:1 1 0;min-width:0;height:30px;padding:0 6px;font-size:12px;white-space:nowrap;border-radius:11px}
 #cm .rr.cr .acts button:disabled{opacity:.45}
+.nrow .acts .tdy{white-space:nowrap}
 #cm .prog{margin:4px 2px 8px}
 </style>
 <style>
@@ -1229,7 +1230,7 @@ const numTxt=(c,loc)=>{
 let yc={};
 const cpLvl=k=>k>=10?10:k;
 const cpTxt=(k,o)=>o?o.c:(k?`Copy <sup class="cn">${k>10?"10+":k}</sup>`:"Copy");
-const nrow=(n,tc,rc)=>{const tn=tc[n.number]||0,yn=yc[n.number]||0,c=n._c.code,loc=n.number.slice(c.length),info=[n.plan].filter(Boolean).join(" · ");const sr=stars[n.number],k=cstate[n.number]||0,o=otpNow(n.number);return `<div class="nrow"><b>${numTxt(c,loc)}</b><span class="nnote" data-note="${esc(n.number)}" title="Tap to copy note">${sr?esc(sr.n):""}</span><div class="acts"><button class="ghost star${sr?" on":""}" data-star="${esc(n.number)}" title="Star + note" aria-label="Star">${sr?"\u2605":"\u2606"}</button><span class="ydy${yn?"":" z"}" title="Yesterday">${yn}</span><span class="tdy${tn>=30?" hi":tn?"":" z"}" title="Today" data-td="${esc(n.number)}" role="button" tabindex="0">${tn}</span>${n.status!=="active"?`<span class="tag pend">${esc(n.status)}</span>`:""}<button class="cpb${o?" otpb":(k?" k"+cpLvl(k):"")}" data-cp="${esc(n.number)}" title="Copy number"${o?` data-ok="${esc(o.k)}"`:""}${o?` style="--d:-${((Date.now()-o.t)/1000).toFixed(2)}s"`:""}>${cpTxt(k,o)}</button><button class="ghost cpx" data-cpx="${esc(n.number)}" title="Clear" aria-label="Clear"${(k||o)?"":" hidden"}>&#10005;</button></div><small>${esc(info)}</small></div>`};
+const nrow=(n,tc,rc)=>{const tn=tc[n.number]||0,yn=yc[n.number]||0,c=n._c.code,loc=n.number.slice(c.length),info=[n.plan].filter(Boolean).join(" · ");const sr=stars[n.number],k=cstate[n.number]||0,o=otpNow(n.number);return `<div class="nrow"><b>${numTxt(c,loc)}</b><span class="nnote" data-note="${esc(n.number)}" title="Tap to copy note">${sr?esc(sr.n):""}</span><div class="acts"><button class="ghost star${sr?" on":""}" data-star="${esc(n.number)}" title="Star + note" aria-label="Star">${sr?"\u2605":"\u2606"}</button><span class="ydy${yn?"":" z"}" title="Yesterday">${yn}</span><span class="tdy${(NLIM[n.number]?tn>=NLIM[n.number]:tn>=30)?" hi":tn?"":" z"}" title="Today" data-td="${esc(n.number)}" role="button" tabindex="0">${tn}${NLIM[n.number]?"/"+NLIM[n.number]:""}</span>${n.status!=="active"?`<span class="tag pend">${esc(n.status)}</span>`:""}<button class="cpb${o?" otpb":(k?" k"+cpLvl(k):"")}" data-cp="${esc(n.number)}" title="Copy number"${o?` data-ok="${esc(o.k)}"`:""}${o?` style="--d:-${((Date.now()-o.t)/1000).toFixed(2)}s"`:""}>${cpTxt(k,o)}</button><button class="ghost cpx" data-cpx="${esc(n.number)}" title="Clear" aria-label="Clear"${(k||o)?"":" hidden"}>&#10005;</button></div><small>${esc(info)}</small></div>`};
 /* ---- OTP shown in the note slot for 30 seconds ---- */
 const OTP_MS=30000;let otpMap={};
 const otpNow=n=>{const o=otpMap[n];return o&&Date.now()-o.t<OTP_MS?o:null};
@@ -1319,8 +1320,20 @@ $("smd").onclick=()=>{if(!smN)return;const n=smN;delete stars[n];saveSt();smClos
 $("sm").addEventListener("click",e=>{if(e.target===$("sm"))smClose()});
 $("starF").onclick=()=>{starOnly=!starOnly;nrender()};
 const rateTag=l=>{const v=l.map(n=>parseFloat(n.payoutRate)).filter(x=>x>0);if(!v.length)return"";const a=Math.min(...v),b=Math.max(...v);return`<span class="rt">$${a.toFixed(4)}${b>a?"\u2013"+b.toFixed(4):""}</span>`};
+/* per-number SMS limit of a range (the panel memo "10 per num"), learned by the worker */
+let RMEMO={},NLIM={};
+const mkey=v=>String(v==null?"":v).toLowerCase().replace(/[^a-z0-9]/g,"");
+const memoFor=rn=>{const k=mkey(rn);if(RMEMO[k])return RMEMO[k];for(const kk in RMEMO){if(kk.length>=6&&k.startsWith(kk))return RMEMO[kk]}return 0};
+async function loadMemo(){
+ try{
+  const r=await fetch("/api/rangememo",{cache:"no-store",headers:{"x-session":gS("msp_sess")}});
+  if(!r.ok)return;
+  const j=await r.json();RMEMO=j.memo||{};nrender();
+ }catch(e){}
+}
 function nrender(){
  const mr={};for(const m of weekMsgs)mr[m.number]=m.range;
+ NLIM={};{const lc={};for(const n of nums){const rn=rname(n,mr);if(!(rn in lc))lc[rn]=memoFor(rn);if(lc[rn])NLIM[n.number]=lc[rn]}}
  const q=$("nq").value.trim().toLowerCase(),qo=q||starOnly;
  const items=(q||starOnly?nums.filter(n=>(!starOnly||stars[n.number])&&(!q||(n.number+" "+rname(n,mr)+" "+(n.plan||"")+" "+n._c.name+" +"+n._c.code+" "+(stars[n.number]?stars[n.number].n:"")).toLowerCase().includes(q))):nums);
  starCnt();
@@ -1388,7 +1401,7 @@ async function loadNums(){
   nums=acc;numsSave();
   $("nprog").textContent="Done. "+nums.length+" numbers.";
   nstats();nrender();
-  loadAsg();
+  loadAsg();loadMemo();
  }catch(e){fail(e,"nprog","nerr")}finally{busy(false)}
 }
 (function(){const tb=document.querySelector(".tabs");$("app").appendChild(tb);const ind=document.createElement("span");ind.className="ind";tb.insertBefore(ind,tb.firstChild);
@@ -1576,7 +1589,7 @@ async function amInit(){
 function amShow(rows){
  amres=rows;
  $("amprog").textContent=amres.length+" range"+(amres.length===1?"":"s")+" found";
- $("amlist").innerHTML=amres.length?amres.map((x,i)=>`<div class="rr cr"><div class="rn"><b>${esc(x.name)}</b><small>${esc(x.prefix||"")}</small></div><div class="acts"><button data-areq="${i}">Add to Panel</button></div></div>`).join(""):'<div class="empty">No ranges found.</div>';
+ $("amlist").innerHTML=amres.length?amres.map((x,i)=>`<div class="rr cr"><div class="rn"><b>${esc(x.name)}</b><small>${esc([x.prefix||"",x.rate?"$"+x.rate+"/SMS":"",x.perNum?x.perNum+" SMS per number":""].filter(Boolean).join(" \u00b7 "))}</small></div><div class="acts"><button data-areq="${i}">Add to Panel</button></div></div>`).join(""):'<div class="empty">No ranges found.</div>';
 }
 async function amGo(){
  const v=$("amq").value.trim();if(!v){$("amq").focus();return}
@@ -1609,7 +1622,7 @@ async function cpanelAdd(btn,range){
 function amClose(){if(ambusy)return;$("am").hidden=true;amctx=null}
 function amOpen(i){
  const x=amres[i];if(!x)return;
- amctx={name:x.name};$("amt").textContent=x.name;$("ams").textContent="Max 500 per request";
+ amctx={name:x.name,info:[x.rate?"Rate $"+x.rate+"/SMS":"",x.perNum?x.perNum+" SMS per number":""].filter(Boolean).join(" \u00b7 ")};$("amt").textContent=x.name;$("ams").textContent=(amctx.info?amctx.info+" \u00b7 ":"")+"Max 500 per request";
  $("amn").value="";$("ame").textContent="";$("am").hidden=false;setTimeout(()=>$("amn").focus(),50);
 }
 async function amDo(){
@@ -1625,7 +1638,7 @@ async function amDo(){
   $("amerr").innerHTML="";
   $("amprog").textContent="\u2713 "+j.allocated+" number"+(j.allocated===1?"":"s")+" allocated from "+name;
  }catch(e){$("ame").textContent=e.message}
- finally{ambusy=false;cmBtn();$("amok").disabled=false;$("amc").disabled=false;$("amn").disabled=false;$("ams").textContent="Max 500 per request"}
+ finally{ambusy=false;cmBtn();$("amok").disabled=false;$("amc").disabled=false;$("amn").disabled=false;$("ams").textContent=(amctx&&amctx.info?amctx.info+" \u00b7 ":"")+"Max 500 per request"}
  if(ok){$("am").hidden=true;amctx=null;if(gS("msp_who"))rload(true).catch(()=>{})}
 }
 $("amq").addEventListener("keydown",e=>{if(e.key==="Enter")cmGo()});
@@ -1734,7 +1747,7 @@ let tmNum="";
 function tmRender(){
  const l=todayMsgs.filter(m=>m.number===tmNum).sort(byTime);
  $("tmn").textContent="+"+tmNum;
- $("tms").textContent=l.length?l.length+(l.length===1?" message today":" messages today"):"No messages today";
+ {const lm=NLIM[tmNum]?"/"+NLIM[tmNum]:"";$("tms").textContent=l.length?l.length+lm+(l.length===1&&!lm?" message today":" messages today"):(lm?"0"+lm+" messages today":"No messages today")}
  $("tmList").innerHTML=l.length?l.map(m=>{const c=codeOf(m.content);return `<div class="msg"><div class="top"><div class="cli"><div class="ico">${esc((m.cli||"?")[0])}</div>${esc(m.cli)}</div><div class="time">${fmt(m.time)}</div></div><div class="mrow"><div class="text">${esc(m.content)}</div>${c?`<div class="code" data-c="${esc(c)}" role="button" tabindex="0" title="Copy OTP"><strong>${esc(c)}</strong></div>`:""}</div></div>`}).join(""):'<div class="empty">No messages today.</div>';
 }
 function tmOpen(n){tmNum=n;tmRender();$("tm").hidden=false}
