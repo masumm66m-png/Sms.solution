@@ -1528,6 +1528,19 @@ function ctoItems(data){
   return{range:rk?String(it[rk]):"",last,extra};
  }).filter(x=>x&&x.range);
 }
+const CRATES={};
+function cinfo(name){const x=CRATES[rkey(name)];return x?[x.rate?"$"+x.rate+"/SMS":"",x.perNum?x.perNum+" SMS per number":""].filter(Boolean).join(" \u00b7 "):""}
+async function cmRates(names,my){
+ names=[...new Set(names)].filter(n=>!CRATES[rkey(n)]).slice(0,40);
+ if(!names.length)return;
+ try{
+  const j=await rcall("/api/cli-rates",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","x-session":gS("msp_sess")},body:JSON.stringify({names})});
+  const rt=j.rates||{};
+  for(const n in rt)CRATES[rkey(n)]=rt[n];
+  if(my!==cmseq)return;
+  document.querySelectorAll("#cmlist [data-rinfo]").forEach(el=>{el.textContent=cinfo(el.dataset.rinfo)});
+ }catch(e){/* rates are optional */}
+}
 function cmBtn(){$("cmgo").disabled=cmbusy||ambusy}
 function cmOpen(){$("cm").hidden=false;$("amq").hidden=!amOn;amInit();setTimeout(()=>$("cmq").focus(),60)}
 function cmClose(){$("cm").hidden=true}
@@ -1537,7 +1550,7 @@ function cmRender(){
  rr.forEach(x=>{const k=rkey(x.prefix);if(k&&!idx.has(k))idx.set(k,x)});
  $("cmlist").innerHTML=cmres.length?cmres.map(it=>{
   const x=idx.get(rkey(it.range));
-  return `<div class="rr cr"><div class="rn"><b>${esc(it.range)}</b><small>${esc(ctime(it.last))}${it.last===""&&it.extra?" \u00b7 "+esc(it.extra):""}</small></div><div class="acts"><button class="ghost" data-ccopy="${esc(it.range)}">Copy range</button>`+(x?`<button data-creq="${esc(x.id)}">Request</button>`:`<button disabled title="Not in your request list">Request</button>`)+(amOn?`<button class="ghost" data-cpanel="${esc(it.range)}">Add to Panel</button>`:"")+`</div></div>`;
+  return `<div class="rr cr"><div class="rn"><b>${esc(it.range)}</b><small>${esc(ctime(it.last))}${it.last===""&&it.extra?" \u00b7 "+esc(it.extra):""}</small><small class="rinfo" data-rinfo="${esc(it.range)}">${esc(cinfo(it.range))}</small></div><div class="acts"><button class="ghost" data-ccopy="${esc(it.range)}">Copy range</button>`+(x?`<button data-creq="${esc(x.id)}">Request</button>`:`<button disabled title="Not in your request list">Request</button>`)+(amOn?`<button class="ghost" data-cpanel="${esc(it.range)}">Add to Panel</button>`:"")+`</div></div>`;
  }).join(""):'<div class="empty">No ranges found for this sender.</div>';
 }
 async function cliSearch(cli){
@@ -1552,6 +1565,7 @@ async function cliSearch(cli){
   if(my!==cmseq)return;
   $("cmprog").textContent=cmres.length+" range"+(cmres.length===1?"":"s")+" running "+cli;
   cmRender();
+  cmRates(cmres.map(x=>x.range),my);
  }catch(e){
   if(my!==cmseq)return;
   cmres=[];$("cmprog").textContent="";
