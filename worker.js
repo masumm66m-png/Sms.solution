@@ -1224,6 +1224,8 @@ async function handleCliSearch(req, env, url) {
 // The browser sends range names; we ask the allocator for the panel rate, then return ONLY this user's
 // payout-% rate and the per-number limit. The raw panel rate and memo never leave the server.
 const RRATE_KEY = "rrates", RRATE_TTL = 30 * 60 * 1000;
+// memo text as shown to users: one line, upstream service name hidden, length capped
+const cleanMemo = v => String(v == null ? "" : v).replace(new RegExp(["la", "mix"].join(""), "gi"), "the panel").replace(/\s+/g, " ").trim().slice(0, 140);
 async function handleCliRates(req, env) {
   const s = await getSession(req, env, env.SESSION_SECRET);
   if (!s) return J(401, { error: "auth" });
@@ -1256,7 +1258,7 @@ async function handleCliRates(req, env) {
           const r = data.rates[n]; if (!r) continue;
           const m = String(r.rate || "").match(/\d+(?:\.\d+)?/);
           const pn = Number(r.perNum);
-          const e = { rate: m ? m[0] : "", perNum: Number.isInteger(pn) && pn > 0 ? pn : null, ts: now };
+          const e = { rate: m ? m[0] : "", perNum: Number.isInteger(pn) && pn > 0 ? pn : null, memo: cleanMemo(r.memo), ts: now };
           raw[n] = e; cache[rkeyS(n)] = e; changed = true;
         }
         if (changed) {
@@ -1270,7 +1272,7 @@ async function handleCliRates(req, env) {
   const rates = {};
   for (const n of names) {
     const r = raw[n]; if (!r) continue;
-    rates[n] = { rate: r.rate ? clientRate(r.rate, pct) : "", perNum: r.perNum || null };
+    rates[n] = { rate: r.rate ? clientRate(r.rate, pct) : "", perNum: r.perNum || null, memo: r.memo || "" };
   }
   return withRenewHeaders(J(200, { rates }), s);
 }
@@ -1328,6 +1330,7 @@ async function handleAllocate(req, env, url) {
           prefix: String(r.prefix || "").slice(0, 20),
           rate: m ? clientRate(m[0], pct) : "",
           perNum: Number.isInteger(pn) && pn > 0 ? pn : null,
+          memo: cleanMemo(r.memo),
         };
       }).filter(r => r.name);
       await rememberPerNum(env, rows);
