@@ -1222,6 +1222,27 @@ async function handleCliSearch(req, env, url) {
 // ===================== Range allocate (admin decides which users get it; lives inside the CLI popup) =====================
 // Needs ALLOCATOR_URL and ALLOCATOR_SECRET (set on /setup). The browser never sees the secret.
 const ALLOC_MAX = 500;
+// Per-number SMS limit of each range ("10 per num" in the panel memo). Learned from range searches, read by the Numbers tab.
+const RMEMO_KEY = "rmemo";
+const rkeyS = v => String(v == null ? "" : v).toLowerCase().replace(/[^a-z0-9]/g, "");
+async function rememberPerNum(env, rows) {
+  try {
+    const map = await kvGetJSON(env, RMEMO_KEY, {});
+    let changed = false;
+    for (const r of rows) {
+      const k = rkeyS(r.name), n = Number(r.perNum);
+      if (!k || !Number.isInteger(n) || n < 1 || n > 100000) continue;
+      if (map[k] !== n) { map[k] = n; changed = true; }
+    }
+    if (changed && Object.keys(map).length <= 3000) await kvPutJSON(env, RMEMO_KEY, map);
+  } catch (e) { /* best effort only */ }
+}
+async function handleRangeMemo(req, env) {
+  const s = await getSession(req, env, env.SESSION_SECRET);
+  if (!s) return J(401, { error: "auth" });
+  if (req.method !== "GET") return J(405, { error: "bad_request" });
+  return withRenewHeaders(J(200, { memo: await kvGetJSON(env, RMEMO_KEY, {}) }), s);
+}
 async function handleAllocate(req, env, url) {
   const s = await getSession(req, env, env.SESSION_SECRET);
   if (!s) return J(401, { error: "auth" });
@@ -1241,7 +1262,19 @@ async function handleAllocate(req, env, url) {
       const up = await fetch(base + "/ranges?q=" + encodeURIComponent(q), { headers: { "x-api-key": secret }, signal: AbortSignal.timeout(90000) });
       let data = null; try { data = await up.json(); } catch (e) {}
       if (!data || !up.ok) return fail(clean(data && data.error) || "The range search failed. Please try again.");
-      const rows = (Array.isArray(data.rows) ? data.rows : []).slice(0, 50).map(r => ({ name: String(r.name || "").slice(0, 120), prefix: String(r.prefix || "").slice(0, 20) })).filter(r => r.name);
+      // rate = the panel rate x this user's payout % (same % the Request tab uses)
+      const pct = userRate(s.user, env);
+      const rows = (Array.isArray(data.rows) ? data.rows : []).slice(0, 50).map(r => {
+        const m = String(r.rate || "").match(/\d+(?:\.\d+)?/);
+        const pn = Number(r.perNum);
+        return {
+          name: String(r.name || "").slice(0, 120),
+          prefix: String(r.prefix || "").slice(0, 20),
+          rate: m ? clientRate(m[0], pct) : "",
+          perNum: Number.isInteger(pn) && pn > 0 ? pn : null,
+        };
+      }).filter(r => r.name);
+      await rememberPerNum(env, rows);
       return withRenewHeaders(J(200, { rows }), s);
     }
     if (req.method === "POST") {
@@ -1259,6 +1292,7 @@ async function handleAllocate(req, env, url) {
       if (!data) return fail("The backend returned an unexpected response. Check the panel before trying again.");
       if (up.ok && data.ok) {
         console.log("allocate", s.username, range, data.allocated);
+        await rememberPerNum(env, [{ name: data.range || range, perNum: data.perNum }]);
         return withRenewHeaders(J(200, { ok: true, allocated: Number(data.allocated) || 0, range: String(data.range || range) }), s);
       }
       return fail(clean(data.message || data.error) || "Allocation failed.");
@@ -1310,6 +1344,9 @@ export default {
       }
       if (p === "/api/allocate") {
         return await handleAllocate(req, env, url);
+      }
+      if (p === "/api/rangememo") {
+        return await handleRangeMemo(req, env);
       }
           } catch (e) {
       console.error("worker error", e && e.message);
