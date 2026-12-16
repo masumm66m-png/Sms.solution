@@ -1,4 +1,5 @@
 name = "sms-solution"
+keep_vars = true
 main = "worker.js"
 compatibility_date = "2026-10-01"
 
@@ -9,3 +10,14 @@ not_found_handling = "single-page-application"
 
 [[kv_namespaces]]
 binding = "DB"
+
+[vars]
+MAIL_DOMAIN = "recivesms.bond"
+
+[[durable_objects.bindings]]
+name = "MAIL"
+class_name = "MailStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["MailStore"]
