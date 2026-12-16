@@ -739,9 +739,16 @@ html[data-skin] #cm .pbox{background:var(--qbg);color:var(--text)}
 #pwm .pwrd.on{border-color:#22c55e}#pwm .pwrd.on::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#22c55e}
 
 #optPlus,#optCC,.hopt{display:none!important}
-#nlist .hopt{display:inline-flex!important;gap:5px;margin-left:auto;margin-right:8px}
-.hopt b{min-width:30px;padding:2px 6px;border:1px solid var(--line);border-radius:8px;text-align:center;font-size:12px;opacity:.5}
-.hopt b.on{opacity:1;color:var(--accent);border-color:var(--accent)}
+#nlist details[open]>summary .hopt{display:inline-flex!important;gap:8px;margin-left:auto;margin-right:8px}
+.hopt b{min-width:42px;padding:5px 10px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--muted);text-align:center;font-size:14px;font-weight:800}
+.hopt b.on{background:var(--accent);border-color:transparent;color:#fff}
+#loadNum{display:none!important}
+#cNum .nbar #nq::-webkit-search-cancel-button{display:none}
+#cNum .nbar .sbx input#nq{padding-right:38px}
+#nx{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:30px;height:30px;padding:0;border:0;background:none;color:var(--muted);font-size:16px}
+#mailBox{position:relative}
+#cNum #mailBox{padding-right:34px}
+#mailBox .mopen{position:absolute;right:4px;top:50%;transform:translateY(-50%);padding:6px 8px;font-style:normal;font-size:16px;color:var(--accent)}
 #cNum .nhead .nbpanel{grid-column:2}
 #cNum #nstats .s-num{grid-column:2;grid-row:1}
 #cNum #nstats #pwBox{grid-column:3;grid-row:1/3}
@@ -860,7 +867,7 @@ input,select,textarea,button{touch-action:manipulation}
 <div id="cNum" hidden>
 <div class="nhead"><div class="stats" id="nstats"></div>
 <div class="panel nbpanel"><div class="nbtns nbx"><button class="ghost nb" id="starF" title="Starred only" aria-label="Starred only">&#9733;</button><button class="ghost nb tg on" id="optPlus" aria-pressed="true" title="Show plus sign">+</button><button class="ghost nb tg on" id="optCC" aria-pressed="true" title="Show country code">CC</button><button class="ghost nb" id="starSync" title="Sync stars, notes, password note and copied marks to the cloud" aria-label="Sync to cloud">&#9729;</button><button class="ghost nb" id="loadNum" title="Reload" aria-label="Reload">&#8635;</button></div></div></div>
-<div class="bar nbar"><div class="sbx"><svg class="sic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="nq" type="search" placeholder="Search number, country, note…"></div><button class="ghost nb" id="cliBtn" title="CLI Search" aria-label="CLI Search">CLI Search</button><button class="ghost nb" id="nclear" title="Clear search" aria-label="Clear search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div>
+<div class="bar nbar"><div class="sbx"><svg class="sic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="nq" type="search" placeholder="Search number, country, note…"><button type="button" id="nx" aria-label="Clear search">&#10005;</button></div><button class="ghost nb" id="cliBtn" title="CLI Search" aria-label="CLI Search">CLI Search</button><button class="ghost nb" id="nclear" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div>
 <div class="prog" id="nprog"></div><div id="nerr"></div>
 </div>
 <div id="cReq" hidden>
@@ -1247,7 +1254,7 @@ function nstats(){
  const mr={};for(const m of weekMsgs)mr[m.number]=m.range;
  const cs=new Set(nums.map(n=>n._c.code)).size,rs=new Set(nums.map(n=>rname(n,mr))).size;
  const pay=todayMsgs.reduce((t,m)=>t+(parseFloat(m.payout)||0),0);
- $("nstats").innerHTML=`<div class="stat s-today"><span>Today's total</span><b>${todayMsgs.length}</b><em>Payout $${pay.toFixed(4)}</em></div>`+`<div class="stat s-num"><span>Numbers</span><b>${nums.length}</b><em>${rs} ${rs===1?"range":"ranges"}</em></div>`+`<div class="stat s-pw${pwn?"":" empty"}" id="pwBox" role="button" tabindex="0" title="Tap to copy \u00b7 double tap to edit"><span>Copy note</span><em>Double tap to edit</em></div>`+`<div class="stat s-pw" id="mailBox" role="button" tabindex="0"><span>Copy email</span><em>Double tap for inbox</em></div>`;
+ $("nstats").innerHTML=`<div class="stat s-today"><span>Today's total</span><b>${todayMsgs.length}</b><em>Payout $${pay.toFixed(4)}</em></div>`+`<div class="stat s-num"><span>Numbers</span><b>${nums.length}</b><em>${rs} ${rs===1?"range":"ranges"}</em></div>`+`<div class="stat s-pw${pwn?"":" empty"}" id="pwBox" role="button" tabindex="0" title="Tap to copy \u00b7 double tap to edit"><span>Copy note</span><em>Double tap to edit</em></div>`+`<div class="stat s-pw" id="mailBox" role="button" tabindex="0"><span>Copy email</span><em>Tap to copy</em><i class="mopen">&#9776;</i></div>`;
 }
 let optPlus=localStorage.getItem("msp_optplus")!=="0",optCC=localStorage.getItem("msp_optcc")!=="0";
 const numTxt=(c,loc)=>{
@@ -1286,7 +1293,8 @@ let starOnly=false;
 function starCnt(){const c=nums.filter(n=>stars[n.number]).length;$("starF").textContent="\u2605"+(c?" "+c:"");$("starF").classList.toggle("on",starOnly)}
 
 const optSet=()=>{$("optPlus").classList.toggle("on",optPlus);$("optPlus").setAttribute("aria-pressed",optPlus);$("optCC").classList.toggle("on",optCC);$("optCC").setAttribute("aria-pressed",optCC)};optSet();
-$("nclear").onclick=()=>{$("nq").value="";starOnly=false;nrender()};
+$("nclear").onclick=()=>$("loadNum").click();
+$("nx").onclick=()=>{$("nq").value="";nrender()};
 $("nlist").addEventListener("click",e=>{const o=e.target.closest(".hopt b");if(o){e.preventDefault();e.stopPropagation();$(o.dataset.o).click()}},true);
 $("optPlus").onclick=()=>{optPlus=!optPlus;localStorage.setItem("msp_optplus",optPlus?"1":"0");optSet();nrender()};
 $("optCC").onclick=()=>{optCC=!optCC;localStorage.setItem("msp_optcc",optCC?"1":"0");optSet();nrender()};
