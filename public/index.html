@@ -827,6 +827,15 @@ input,select,textarea,button{touch-action:manipulation}
 #cm .cmbar2 .cmic{width:34px;height:34px;border-radius:50%}
 #cm .cmbar2 .cmic svg{width:16px;height:16px}
 </style>
+<style>#cNum .nhead .nbpanel .nbx{grid-template-columns:repeat(2,1fr)!important;gap:6px}#cNum .nhead .nbpanel .nbx .nb{height:100%!important;width:100%;font-size:22px!important}</style>
+<style>
+@keyframes btnPop{0%{opacity:0;transform:scale(.6) translateY(8px)}70%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:none}}
+@keyframes btnSpin{to{transform:rotate(360deg)}}
+#cNum .nbx .nb,#loadNum{animation:btnPop .5s ease backwards}
+#cNum .nbx .nb:nth-last-child(1){animation-delay:.12s}
+#loadNum.spin{animation:btnSpin .7s linear 2}
+</style>
+<script>document.addEventListener("click",e=>{const b=e.target.closest("#loadNum");if(!b)return;b.classList.remove("spin");void b.offsetWidth;b.classList.add("spin");setTimeout(()=>b.classList.remove("spin"),1400)},true)</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="gBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b4cff"/><stop offset="1" stop-color="#12c6ee"/></linearGradient><linearGradient id="wg" gradientUnits="userSpaceOnUse" x1="208" y1="0" x2="385" y2="0"><stop offset="0" stop-color="#6b4cff"/><stop offset=".5" stop-color="#3d7bf6"/><stop offset="1" stop-color="#12c6ee"/></linearGradient></defs></svg>
