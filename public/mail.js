@@ -53,10 +53,10 @@ const show=()=>{guard();const h=document.querySelector("#cNum .nhead");if(h)h.cl
  set(document.querySelector("#mailBox span"),note||(otp?otp.code:"Copy email"));
  set(document.querySelector("#mailBox em"),otp?"Tap to copy OTP":(tap?tap.a:cur())||"Tap to copy");
 };
-const newAddr=()=>{
- const w=()=>Array.from({length:6},()=>"abcdefghijklmnopqrstuvwxyz"[Math.random()*26|0]).join("");
- return w()+"."+w()+(10+(Math.random()*9990|0))+"@"+data.domains[0];
-};
+const FIRST="adam alex amy anna ava ben beth cara chad cole dana dean drew ella emma eric evan gina grace hank ivy jack jake jane jay jill joel john josh kate kyle lara leah leo liam lily lisa lucy luke mark mia mike nina noah nora owen paul rose ruby ryan sam sara sean seth tara tina toby tyler zoe".split(" ");
+const LAST="adams allen baker bell brown burns carter clark cole cook cruz davis diaz evans ford fox gray green hall hart hayes hill hunt james jones kelly king lane lee long marsh miller moore nash owens page parks price reed reid ross scott shaw smith stone tate wade walsh ward webb west white wood young".split(" ");
+const pick=l=>l[Math.random()*l.length|0];
+const newAddr=()=>pick(FIRST)+"."+pick(LAST)+(100+(Math.random()*900|0))+"@"+data.domains[0];
 async function create(a=newAddr()){
  await api({addr:a});localStorage.setItem(key(),a);show();return a;
 }
