@@ -2004,7 +2004,7 @@ ${!act?`<h4>Activation</h4><div class="umcard">${st==="pending"?'<div class="umh
 <h4>Account</h4><div class="umcard">${row("Website username",d.username)}${row("Phone",d.phone||"",{fld:"phone"})}${row("Website password",d.pw||"",{secret:1,fld:"password"})}${row("upstream panel username",d.username)}${row("upstream panel password",d.upstreamPw||"",{secret:1})}${row("API key",d.apiKey||"",{secret:1,fld:st!=="pending"?"apiKey":""})}</div>
 ${d.pw?"":'<div class="umhint">The website password is not stored for this older account. Use Edit on the password row to set one and see it here.</div>'}
 ${act?`<h4>Limits</h4><div class="umcard">${row("Daily limit",String(d.limit),{fld:"limit",a:"setlimit"})}${row("Payout %",String(d.rate),{fld:"rate",a:"setrate",suf:"%"})}<div class="umhint" style="margin:6px 0 8px">Payout method: ${d.payout?esc(payTxt(d.payout)):"not set by the user yet"}</div></div>
-<h4>Features</h4><div class="umcard"><div class="umhint" style="margin:6px 0 8px">Add ranges (allocate) inside CLI Search: <b>${d.allocate?"ON":"OFF"}</b></div><button id="umAL" class="wide ghost" style="margin:6px 0 10px">${d.allocate?"Turn off":"Turn on"}</button></div>
+<h4>Features</h4><div class="umcard"><div class="umhint" style="margin:6px 0 8px">Add ranges (allocate) inside CLI Search: <b>${d.allocate?"ON":"OFF"}</b></div><button id="umAL" class="wide ghost" style="margin:6px 0 10px">${d.allocate?"Turn off":"Turn on"}</button><div class="umhint" style="margin:6px 0 8px">Temp email on Copy note button: <b>${d.mail?"ON":"OFF"}</b></div><button id="umML" class="wide ghost" style="margin:6px 0 10px">${d.mail?"Turn off":"Turn on"}</button></div>
 <h4>Income</h4><div class="umcard"><button id="umW" class="wide ghost" style="margin:10px 0">Weekly income \u203a</button></div>
 <h4>Actions</h4><div class="umfoot"><button class="ghost" id="umR">Reset today</button><button class="ghost" id="umD">${d.disabled?"Enable":"Disable"}</button><button class="ghost dng" id="umX">Delete user</button></div>`:`<div class="umfoot" style="margin-top:14px"><button class="ghost dng" id="umX">Delete user</button></div>`}
 <div id="umerr" style="margin-top:10px"></div><div class="umhint" style="text-align:center;opacity:.5;margin-top:8px">panel v3</div></div></div>`;
@@ -2035,6 +2035,7 @@ ${act?`<h4>Limits</h4><div class="umcard">${row("Daily limit",String(d.limit),{f
   else if(id==="umAct"){$("umKw").hidden=false;$("umK").focus()}
   else if(id==="umV")run(async()=>{await acall({action:"activate",username:name,apiKey:$("umK").value.trim()});await reopen()});
   else if(id==="umR")run(async()=>{if(!confirm("Reset today's count for "+name+"?"))return;await acall({action:"resetlimit",username:name});await reopen()});
+  else if(id==="umML")run(async()=>{await acall({action:"setmail",username:name,on:!d.mail});await reopen()});
   else if(id==="umAL")run(async()=>{await acall({action:"setallocate",username:name,on:!d.allocate});await reopen()});
   else if(id==="umD")run(async()=>{await acall({action:"toggle",username:name});await reopen()});
   else if(id==="umX")run(async()=>{if(!confirm("Delete user "+name+"?"))return;await acall({action:"delete",username:name});umClose();await aload()});
@@ -2344,5 +2345,6 @@ document.addEventListener("touchmove",function(e){if(e.touches&&e.touches.length
 var t=0;document.addEventListener("touchend",function(e){var n=Date.now();if(n-t<300&&!(e.target.closest&&e.target.closest("input,textarea,select")))e.preventDefault();t=n},{passive:false});
 })();
 </script>
+<script src="/mail.js"></script>
 </body>
 </html>
