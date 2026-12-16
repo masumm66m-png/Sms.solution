@@ -1,12 +1,14 @@
 /* Temp email: "Copy email" button and inbox */
 (()=>{
-let data=null,box=null,msg="",hist=false;
+let data=null,box=null,msg="",hist=false,tap=null;
 const css=document.createElement("style");
 css.textContent=`#cNum .nhead .nbx{grid-template-columns:repeat(2,1fr)!important}
 #cNum .nhead .nbx .nb{width:100%!important;height:100%!important;font-size:22px!important;animation:btnPop .6s ease backwards}
 #cNum .nhead .nbx .nb:last-child{animation-delay:.15s}
 #cNum #mailBox{padding-left:4px!important;padding-right:28px!important}
 #cNum #mailBox span{font-size:12px!important}
+#cNum #mailBox{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#cNum #mailBox em{font-size:9px!important;line-height:1.2!important;white-space:normal!important;overflow:visible!important;word-break:break-all;max-width:100%}
 @keyframes btnPop{0%{opacity:0;transform:scale(.4)}70%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:none}}
 @keyframes btnSpin{to{transform:rotate(360deg)}}
 #loadNum.spin{animation:btnSpin .7s linear 2!important}`;
@@ -21,11 +23,33 @@ async function api(body){
  if(!r.ok){if(r.status===401||r.status===403)data=null;throw new Error(j.error||"Error "+r.status)}
  return data=j;
 }
-const show=()=>{const h=document.querySelector("#cNum .nhead");if(h)h.classList.toggle("mailon",!!data)};
-async function create(){
+const show=()=>{const h=document.querySelector("#cNum .nhead");if(h)h.classList.toggle("mailon",!!data);
+ const em=document.querySelector("#mailBox em"),t=(tap?tap.a:cur())||"Tap to copy";
+ if(em&&em.textContent!==t)em.textContent=t;
+};
+const newAddr=()=>{
  const w=()=>Array.from({length:6},()=>"abcdefghijklmnopqrstuvwxyz"[Math.random()*26|0]).join("");
- const a=w()+"."+w()+(10+(Math.random()*9990|0))+"@"+data.domains[0];
- await api({addr:a});localStorage.setItem(key(),a);return a;
+ return w()+"."+w()+(10+(Math.random()*9990|0))+"@"+data.domains[0];
+};
+async function create(a=newAddr()){
+ await api({addr:a});localStorage.setItem(key(),a);show();return a;
+}
+/* one tap: copy a new address. two quick taps: open the inbox */
+async function tapCopy(){
+ if(tap){ // second tap: drop the new address, put the old one back
+  clearTimeout(tap.timer);tap=null;const old=cur();show();open();
+  if(old)await copyText(old);
+  return;
+ }
+ const t=tap={a:newAddr()};
+ const copied=copyText(t.a); // must start inside the tap, or iPhone blocks it
+ show();
+ t.timer=setTimeout(async()=>{
+  try{await create(t.a);flash(await copied?"Copied ✓":"Tap again")}
+  catch(err){msg=err.message;flash("Failed")}
+  if(tap===t)tap=null;
+  show();draw();
+ },350);
 }
 async function refresh(){try{await api()}catch(e){msg=e.message}show();draw()}
 function flash(t){const s=document.querySelector("#mailBox span");if(!s)return;s.textContent=t;setTimeout(()=>{if(s.isConnected)s.textContent="Copy email"},1400)}
@@ -53,14 +77,13 @@ document.addEventListener("click",async e=>{
    if(x==="otp")msg=await copyText(m.dataset.v)?"Copied":"Copy failed";
    if(x==="new"){await create();hist=false}
    if(x==="history")hist=!hist;
-   if(x==="pick"){localStorage.setItem(key(),m.dataset.v);hist=false;msg=await copyText(m.dataset.v)?"Copied":""}
+   if(x==="pick"){localStorage.setItem(key(),m.dataset.v);show();hist=false;msg=await copyText(m.dataset.v)?"Copied":""}
    if(x==="refresh")await api();
    draw();return}
   if(box&&e.target===box){box.remove();box=null;return}
   if(!e.target.closest("#mailBox")||!data)return;
   if(e.target.closest(".mopen"))return open();
-  const a=cur()||await create();
-  flash(await copyText(a)?"Copied ✓":"Tap again");
+  await tapCopy();
  }catch(err){msg=err.message;draw();flash("Failed")}
 },true);
 setTimeout(refresh,1500);
