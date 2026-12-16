@@ -1,3 +1,5 @@
+import PostalMime from "postal-mime";
+import { DurableObject } from "cloudflare:workers";
 // SMS Solution — Cloudflare Worker
 // Single-file Worker. Bind a KV namespace as DB and configure MASTER_KEY.
 
@@ -876,7 +878,7 @@ async function handleAuthGroup(req, env, url) {
         pw: await decStr(env, u.pwEnc), upstreamPw: await decStr(env, u.upstreamPwEnc), apiKey: u.apiKey || "",
         used: e && e.day === dayKey() ? e.count : 0, limit: userLimit(u, env), rate: userRate(u, env),
         payout: u.payout && u.payout.method ? { method: u.payout.method, account: u.payout.account } : null,
-        createdAt: u.createdAt || null, allocate: !!u.allocate,
+        createdAt: u.createdAt || null, allocate: !!u.allocate, mail: !!u.mail,
       }), s);
     }
     if (act === "approve") {
@@ -914,6 +916,11 @@ async function handleAuthGroup(req, env, url) {
       if (!exists) return J(404, { error: "Not found" });
       users[k].allocate = !!b.on; await saveUsers(env, users);
       return withRenewHeaders(J(200, { ok: true, allocate: users[k].allocate }), s);
+    }
+    if (act === "setmail") {
+      if (!exists) return J(404, { error: "Not found" });
+      users[k].mail = !!b.on; await saveUsers(env, users);
+      return withRenewHeaders(J(200, { ok: true }), s);
     }
     if (act === "setlimit") {
       if (!exists) return J(404, { error: "Not found" });
@@ -1363,8 +1370,76 @@ async function handleAllocate(req, env, url) {
   }
 }
 
+// ===================== temp mail =====================
+const MAIL_KEEP = 30 * 86400e3;
+export class MailStore extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec("CREATE TABLE IF NOT EXISTS box(addr TEXT PRIMARY KEY, user TEXT, at INTEGER)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS msg(id INTEGER PRIMARY KEY AUTOINCREMENT, addr TEXT, frm TEXT, subject TEXT, body TEXT, otp TEXT, at INTEGER)");
+  }
+  create(addr, user) {
+    this.sql.exec("INSERT OR IGNORE INTO box VALUES(?,?,?)", addr, user, Date.now());
+    return this.sql.exec("SELECT user FROM box WHERE addr=?", addr).one().user === user;
+  }
+  has(addr) { return this.sql.exec("SELECT 1 FROM box WHERE addr=?", addr).toArray().length > 0; }
+  add(addr, frm, subject, body, otp) {
+    this.sql.exec("DELETE FROM msg WHERE at<?", Date.now() - MAIL_KEEP);
+    this.sql.exec("INSERT INTO msg(addr,frm,subject,body,otp,at) VALUES(?,?,?,?,?,?)", addr, frm, subject, body, otp, Date.now());
+  }
+  remove(addr, user) {
+    if (!this.sql.exec("SELECT 1 FROM box WHERE addr=? AND user=?", addr, user).toArray().length) return;
+    this.sql.exec("DELETE FROM msg WHERE addr=?", addr);
+    this.sql.exec("DELETE FROM box WHERE addr=?", addr);
+  }
+  list(user, addr = "") {
+    return {
+      boxes: this.sql.exec("SELECT addr,at FROM box WHERE user=? ORDER BY at DESC LIMIT 200", user).toArray(),
+      mails: this.sql.exec("SELECT m.* FROM msg m JOIN box b ON b.addr=m.addr WHERE b.user=? AND (?='' OR m.addr=?) ORDER BY m.id DESC LIMIT 50", user, addr, addr).toArray()
+    };
+  }
+}
+const mailStore = env => env.MAIL.get(env.MAIL.idFromName("all"));
+function findOtp(t) {
+  const m = t.match(/(?:code|otp|pin|passcode|কোড)\D{0,60}?\b(\d{4,8})\b/i) || t.match(/\b(\d{4,8})\b\D{0,40}?(?:code|otp|কোড)/i);
+  if (m) return m[1];
+  return (t.match(/\b\d{4,8}\b/g) || []).find(n => !/^20\d\d$/.test(n)) || "";
+}
+const htmlText = h => String(h || "").replace(/<(style|script)[\s\S]*?<\/\1>/gi, " ")
+  .replace(/<a\s[^>]*href="(https?:[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, "$2 $1 ")
+  .replace(/<\/(p|div|tr|h\d)>|<br[^>]*>/gi, "\n").replace(/<[^>]+>/g, " ")
+  .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").trim();
+async function handleMail(req, env, url) {
+  const s = await getSession(req, env, env.SESSION_SECRET);
+  if (!s) return J(401, { error: "auth" });
+  if (s.role !== "user" || !s.user.mail) return J(403, { error: "mail_off" });
+  const domains = String(env.MAIL_DOMAIN || "").toLowerCase().split(",").map(d => d.trim()).filter(Boolean);
+  if (!domains.length) return J(503, { error: "MAIL_DOMAIN is not set" });
+  const user = "user:" + s.username.toLowerCase(), store = mailStore(env);
+  let addr = String(url.searchParams.get("addr") || "").trim().toLowerCase();
+  if (req.method === "POST") {
+    let b = {}; try { b = await req.json(); } catch (e) {}
+    const a = String(b.addr || "").toLowerCase(), [local, domain] = a.split("@");
+    if (b.action === "delete") await store.remove(a, user);
+    else {
+      if (!/^[a-z]+\.[a-z]+\d{2,4}$/.test(local) || !domains.includes(domain)) return J(400, { error: "bad_request" });
+      if (!await store.create(a, user)) return J(409, { error: "taken" });
+    }
+  }
+  return withRenewHeaders(J(200, { domains, ...await store.list(user, addr) }), s);
+}
+
 // ===================== Worker entry: routes API, falls through to static assets =====================
 export default {
+  async email(message, env) {
+    const addr = String(message.to).toLowerCase(), store = mailStore(env);
+    if (!await store.has(addr)) return message.setReject("Unknown address");
+    const m = await PostalMime.parse(message.raw);
+    const subject = String(m.subject || "").slice(0, 300);
+    const body = String(m.text || htmlText(m.html)).slice(0, 20000);
+    await store.add(addr, String(m.from?.address || message.from), subject, body, findOtp(subject + "\n" + body));
+  },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const p = url.pathname;
@@ -1389,6 +1464,7 @@ export default {
       if (p === "/api/notice" || p === "/api/noticeadmin") {
         return await handleNotice(req, env, url);
       }
+      if (p === "/api/mail") return await handleMail(req, env, url);
       if (p === "/api/marks") {
         return await handleMarks(req, env);
       }
