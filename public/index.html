@@ -738,6 +738,17 @@ html[data-skin] #cm .pbox{background:var(--qbg);color:var(--text)}
 #pwm .pwrd{flex:none;width:22px;height:22px;padding:0;border-radius:50%;border:2px solid rgba(127,130,170,.6);background:transparent;position:relative}
 #pwm .pwrd.on{border-color:#22c55e}#pwm .pwrd.on::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#22c55e}
 
+#optPlus,#optCC,.hopt{display:none!important}
+#nlist .hopt{display:inline-flex!important;gap:5px;margin-left:auto;margin-right:8px}
+.hopt b{min-width:30px;padding:2px 6px;border:1px solid var(--line);border-radius:8px;text-align:center;font-size:12px;opacity:.5}
+.hopt b.on{opacity:1;color:var(--accent);border-color:var(--accent)}
+#cNum .nhead .nbpanel{grid-column:2}
+#cNum #nstats .s-num{grid-column:2;grid-row:1}
+#cNum #nstats #pwBox{grid-column:3;grid-row:1/3}
+#cNum .nhead.mailon #nstats #pwBox{grid-row:1}
+#cNum #nstats #mailBox{display:none;grid-column:3;grid-row:2}
+#cNum .nhead.mailon #nstats #mailBox{display:flex}
+
 /* ---- admin: sub tabs, lamix list, ranked stats, popup edit ---- */
 .usubs{display:flex;gap:6px;margin:0 0 12px}
 .usubs button{flex:1;padding:8px 6px;font-size:13px;background:var(--card);color:var(--text);border:1px solid var(--line)}
@@ -1231,12 +1242,12 @@ function grp(items,getC,getR){
  }
  return[...m.values()].sort((a,b)=>(a.code?0:1)-(b.code?0:1)||a.name.localeCompare(b.name));
 }
-const head=(g,k,n,q)=>`<details class="grp" data-k="${esc(k)}"${q||openG.has(k)?" open":""}><summary><span>${esc(g.name)}${g.code?` <small>+${g.code}</small>`:""}</span><span class="cnt">${n}</span></summary>`;
+const head=(g,k,n,q)=>`<details class="grp" data-k="${esc(k)}"${q||openG.has(k)?" open":""}><summary><span>${esc(g.name)}${g.code?` <small>+${g.code}</small>`:""}</span><span class="hopt"><b data-o="optPlus" class="${optPlus?"on":""}">+</b><b data-o="optCC" class="${optCC?"on":""}">CC</b></span><span class="cnt">${n}</span></summary>`;
 function nstats(){
  const mr={};for(const m of weekMsgs)mr[m.number]=m.range;
  const cs=new Set(nums.map(n=>n._c.code)).size,rs=new Set(nums.map(n=>rname(n,mr))).size;
  const pay=todayMsgs.reduce((t,m)=>t+(parseFloat(m.payout)||0),0);
- $("nstats").innerHTML=`<div class="stat s-today"><span>Today's total</span><b>${todayMsgs.length}</b><em>Payout $${pay.toFixed(4)}</em></div>`+`<div class="stat s-num"><span>Numbers</span><b>${nums.length}</b><em>${rs} ${rs===1?"range":"ranges"}</em></div>`+`<div class="stat s-pw${pwn?"":" empty"}" id="pwBox" role="button" tabindex="0" title="Tap to copy \u00b7 double tap to edit"><span>Copy note</span><em>Double tap to edit</em></div>`;
+ $("nstats").innerHTML=`<div class="stat s-today"><span>Today's total</span><b>${todayMsgs.length}</b><em>Payout $${pay.toFixed(4)}</em></div>`+`<div class="stat s-num"><span>Numbers</span><b>${nums.length}</b><em>${rs} ${rs===1?"range":"ranges"}</em></div>`+`<div class="stat s-pw${pwn?"":" empty"}" id="pwBox" role="button" tabindex="0" title="Tap to copy \u00b7 double tap to edit"><span>Copy note</span><em>Double tap to edit</em></div>`+`<div class="stat s-pw" id="mailBox" role="button" tabindex="0"><span>Copy email</span><em>Double tap for inbox</em></div>`;
 }
 let optPlus=localStorage.getItem("msp_optplus")!=="0",optCC=localStorage.getItem("msp_optcc")!=="0";
 const numTxt=(c,loc)=>{
@@ -1276,6 +1287,7 @@ function starCnt(){const c=nums.filter(n=>stars[n.number]).length;$("starF").tex
 
 const optSet=()=>{$("optPlus").classList.toggle("on",optPlus);$("optPlus").setAttribute("aria-pressed",optPlus);$("optCC").classList.toggle("on",optCC);$("optCC").setAttribute("aria-pressed",optCC)};optSet();
 $("nclear").onclick=()=>{$("nq").value="";starOnly=false;nrender()};
+$("nlist").addEventListener("click",e=>{const o=e.target.closest(".hopt b");if(o){e.preventDefault();e.stopPropagation();$(o.dataset.o).click()}},true);
 $("optPlus").onclick=()=>{optPlus=!optPlus;localStorage.setItem("msp_optplus",optPlus?"1":"0");optSet();nrender()};
 $("optCC").onclick=()=>{optCC=!optCC;localStorage.setItem("msp_optcc",optCC?"1":"0");optSet();nrender()};
 $("starSync").onclick=async()=>{
