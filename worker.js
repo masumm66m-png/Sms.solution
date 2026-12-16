@@ -1395,7 +1395,7 @@ export class MailStore extends DurableObject {
   }
   list(user, addr = "") {
     return {
-      boxes: this.sql.exec("SELECT addr,at FROM box WHERE user=? ORDER BY at DESC LIMIT 200", user).toArray(),
+      boxes: this.sql.exec("SELECT addr,at,(SELECT COUNT(*) FROM msg WHERE msg.addr=box.addr) AS n FROM box WHERE user=? ORDER BY at DESC LIMIT 200", user).toArray(),
       mails: this.sql.exec("SELECT m.* FROM msg m JOIN box b ON b.addr=m.addr WHERE b.user=? AND (?='' OR m.addr=?) ORDER BY m.id DESC LIMIT 50", user, addr, addr).toArray()
     };
   }
