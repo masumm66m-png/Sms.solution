@@ -1,13 +1,15 @@
 /* Temp email: "Copy email" button and inbox */
 (()=>{
 let data=null,box=null,msg="",hist=false,tap=null;
-let otp=null,note="",noteTimer=0,lastCopy=0,lastPoll=0,otpTap=0;
+let otp=null,note="",noteTimer=0,lastCopy=0,lastPoll=0,lastTap=0;
 const css=document.createElement("style");
 css.textContent=`#cNum .nhead .nbx{grid-template-columns:repeat(2,1fr)!important}
 #cNum .nhead .nbx .nb{width:100%!important;height:100%!important;font-size:22px!important;animation:btnPop .6s ease backwards}
 #cNum .nhead .nbx .nb:last-child{animation-delay:.15s}
 #cNum #mailBox{padding-left:4px!important;padding-right:28px!important}
 #cNum #mailBox span{font-size:12px!important}
+#cNum #mailBox.hasotp{background:#16a34a!important;border-color:#16a34a!important}
+#cNum #mailBox.hasotp span,#cNum #mailBox.hasotp em,#cNum #mailBox.hasotp .mopen{color:#fff!important;opacity:1}
 #cNum #mailBox.hasotp span{font-size:19px!important;letter-spacing:1px}
 #cNum #mailBox{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #cNum #mailBox em{font-size:9px!important;line-height:1.2!important;white-space:normal!important;overflow:visible!important;word-break:break-all;max-width:100%}
@@ -18,7 +20,11 @@ document.head.appendChild(css);
 document.addEventListener("click",e=>{const b=e.target.closest("#nclear");if(b)b.querySelector("svg").animate([{transform:"rotate(0deg)"},{transform:"rotate(720deg)"}],{duration:1200,easing:"ease-in-out"})},true);
 const who=()=>gS("msp_sess")?gS("msp_who"):"";
 const key=()=>"msp_mail_addr:"+who();
-const cur=()=>{if(!data)return"";const a=localStorage.getItem(key());return data.boxes.some(b=>b.addr===a)?a:(data.boxes[0]||{}).addr||""};
+// empty addresses expire after 1 hour (same rule as the server)
+const alive=b=>b.n>0||Date.now()-b.at<36e5;
+const cur=()=>{if(!data)return"";const a=localStorage.getItem(key()),list=data.boxes.filter(alive);
+ if(a)return list.some(b=>b.addr===a)?a:"";
+ return(list[0]||{}).addr||""};
 async function api(body){
  const ss=gS("msp_sess");if(!ss)return null;
  const owner=who(),a=box?localStorage.getItem(key()):"";lastPoll=Date.now();
@@ -49,7 +55,7 @@ function checkOtp(){
 }
 const set=(el,t)=>{if(el&&el.textContent!==t)el.textContent=t};
 const show=()=>{guard();const h=document.querySelector("#cNum .nhead");if(h)h.classList.toggle("mailon",!!data);
- const b=document.querySelector("#mailBox");if(b)b.classList.toggle("hasotp",!!otp&&!note);
+ const b=document.querySelector("#mailBox");if(b)b.classList.toggle("hasotp",!!otp);
  set(document.querySelector("#mailBox span"),note||(otp?otp.code:"Copy email"));
  set(document.querySelector("#mailBox em"),otp?"Tap to copy OTP":(tap?tap.a:cur())||"Tap to copy");
 };
@@ -60,22 +66,20 @@ const newAddr=()=>pick(FIRST)+"."+pick(LAST)+(100+(Math.random()*900|0))+"@"+dat
 async function create(a=newAddr()){
  await api({addr:a});localStorage.setItem(key(),a);show();return a;
 }
-/* one tap: copy a new address. two quick taps: open the inbox */
+/* one tap: copy the current address. two quick taps: change to a new one and copy it */
 async function tapCopy(){
- if(tap){ // second tap: drop the new address, put the old one back
-  clearTimeout(tap.timer);tap=null;const old=cur();show();open();
-  if(old)await copyText(old);
-  return;
- }
- const t=tap={a:newAddr()};lastCopy=Date.now();
+ const twice=Date.now()-lastTap<400;lastTap=Date.now();
+ if(tap)return; // a new address is still being saved
+ const old=cur();lastCopy=Date.now();
+ if(old&&!twice){const ok=await copyText(old);flash(ok?"Copied ✓":"Tap again");return}
+ lastTap=0;
+ const t=tap={a:newAddr()};
  const copied=copyText(t.a); // must start inside the tap, or iPhone blocks it
  show();
- t.timer=setTimeout(async()=>{
-  try{await create(t.a);flash(await copied?"Copied ✓":"Tap again")}
-  catch(err){msg=err.message;flash("Failed")}
-  if(tap===t)tap=null;
-  show();draw();
- },350);
+ try{await create(t.a);flash(await copied?"New ✓":"Tap again")}
+ catch(err){msg=err.message;flash("Failed")}
+ if(tap===t)tap=null;
+ show();draw();
 }
 async function refresh(){try{await api()}catch(e){msg=e.message}show();draw()}
 function flash(t){note=t;clearTimeout(noteTimer);noteTimer=setTimeout(()=>{note="";show()},1400);show()}
@@ -86,7 +90,7 @@ function draw(){
  box.firstChild.innerHTML=`<h3 style="margin:0 0 8px">Temp email</h3><div style="word-break:break-all;margin-bottom:8px">${esc(a||"No address yet")}</div>`+
  `<div style="display:flex;gap:6px;margin-bottom:8px">${["copy","new","history","refresh","close"].map(x=>`<button data-m="${x}" style="${btn};flex:1;padding:10px 2px;font-size:11.5px">${x[0].toUpperCase()+x.slice(1)}</button>`).join("")}</div>`+
  (msg?`<div style="margin-bottom:6px">${esc(msg)}</div>`:"")+
- (hist?`<b>History</b>`+data.boxes.map(b=>`<button data-m="pick" data-v="${esc(b.addr)}" style="${btn};display:block;width:100%;margin-top:6px;text-align:left;word-break:break-all">${b.addr===a?"✓ ":""}${esc(b.addr)}<small style="display:block;opacity:.6">${new Date(b.at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"})} · ${b.n||0} email${b.n===1?"":"s"}</small></button>`).join(""):list.length?list.map(m=>`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(m.subject||"(no subject)")}</b><div style="font-size:11px;opacity:.6">${esc(m.frm||"")}</div>${m.otp?`<button data-m="otp" data-v="${esc(m.otp)}" style="${btn};margin:6px 0">Copy ${esc(m.otp)}</button>`:""}<div style="font-size:12px;white-space:pre-wrap;word-break:break-word">${esc(String(m.body||"").slice(0,800))}</div></div>`).join(""):`<div style="opacity:.6">No emails yet</div>`);
+ (hist?`<b>History</b>`+data.boxes.filter(alive).map(b=>`<button data-m="pick" data-v="${esc(b.addr)}" style="${btn};display:flex;align-items:center;gap:8px;width:100%;margin-top:6px;text-align:left;word-break:break-all"><span style="flex:1;min-width:0">${b.addr===a?"✓ ":""}${esc(b.addr)}<small style="display:block;opacity:.6">${new Date(b.at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"})}</small></span>${b.n?`<span style="flex:none;min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#16a34a;color:#fff;font-size:12px;line-height:24px;text-align:center">${b.n}</span>`:""}</button>`).join(""):list.length?list.map(m=>`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(m.subject||"(no subject)")}</b><div style="font-size:11px;opacity:.6">${esc(m.frm||"")}</div>${m.otp?`<button data-m="otp" data-v="${esc(m.otp)}" style="${btn};margin:6px 0">Copy ${esc(m.otp)}</button>`:""}<div style="font-size:12px;white-space:pre-wrap;word-break:break-word">${esc(String(m.body||"").slice(0,800))}</div></div>`).join(""):`<div style="opacity:.6">No emails yet</div>`);
 }
 function open(){
  box=document.createElement("div");
@@ -110,11 +114,8 @@ document.addEventListener("click",async e=>{
   if(box&&e.target===box){box.remove();box=null;return}
   if(!e.target.closest("#mailBox")||!data)return;
   if(e.target.closest(".mopen"))return open();
-  if(otp){ // code on the button: tap copies it, double tap still opens the inbox
-   const twice=Date.now()-otpTap<350;otpTap=Date.now();
-   const copied=copyText(otp.code);
-   if(twice)open();
-   flash(await copied?"Copied ✓":"Tap again");return;
+  if(otp){ // code on the button: tap copies it
+   flash(await copyText(otp.code)?"Copied ✓":"Tap again");return;
   }
   await tapCopy();
  }catch(err){msg=err.message;draw();flash("Failed")}
