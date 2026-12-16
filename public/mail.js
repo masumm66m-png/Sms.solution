@@ -13,20 +13,15 @@ const first = 'alice emma olivia sophia mia grace lily nora ethan liam noah luca
 const last = 'carter brooks hayes parker reed foster morgan bennett collins turner walker miller cooper ward'.split(' ');
 const makeLocal = () => pick(first) + '.' + pick(last) + (10 + crypto.getRandomValues(new Uint16Array(1))[0] % 9000);
 const copy = t => navigator.clipboard.writeText(t).catch(() => prompt('কপি করুন', t));
-const mode = () => localStorage.getItem('tm_mode') || 'note';
 const say = (text, ms = 1500) => { note = text; clearTimeout(timer); paint(); timer = setTimeout(() => { note = otp = ''; paint(); }, ms); };
-let painted = false;
 function paint() {
-  const box = document.getElementById('pwBox'); if (!box) return;
-  const on = data && mode() === 'mail';
-  if (!on && !painted) return; // feature off: leave the site untouched
+  const box = document.getElementById('mailBox'); if (!box) return;
+  box.closest('.nhead')?.classList.toggle('mailon', !!data);
   const span = box.querySelector('span'), em = box.querySelector('em');
-  const a = on ? (otp || note || 'Copy email') : 'Copy note', b = on ? (otp ? 'OTP · tap to copy' : 'Double tap for options') : 'Double tap to edit';
+  const a = otp || note || 'Copy email', b = otp ? 'OTP · tap to copy' : 'Double tap for inbox';
   if (span.textContent !== a) span.textContent = a;
   if (em.textContent !== b) em.textContent = b;
-  box.classList.toggle('empty', on ? false : !pwn);
-  box.classList.toggle('ok', on && !!otp);
-  painted = on;
+  box.classList.toggle('ok', !!otp);
 }
 
 async function call(query = '', post) {
@@ -59,7 +54,7 @@ function render() {
   const open = new Set([...panel.querySelectorAll('details[open]')].map(d => d.dataset.id));
   const search = el('input', { placeholder: 'পুরোনো ইমেইল পেস্ট করুন', value: filter });
   panel.replaceChildren(
-    button('বন্ধ করুন', close), button('নোট রাখুন', () => { localStorage.setItem('tm_mode', 'note'); close(); paint(); }),
+    button('বন্ধ করুন', close), 
     el('div', {}, search, button('মেইল দেখুন', () => show(search.value)), button('সব', () => show(''))),
     el('h3', { textContent: filter ? filter : 'ইনবক্স' }),
     ...(view.length ? view.map(m => {
@@ -73,22 +68,16 @@ function render() {
       button('কপি', () => copy(b.addr)), button('মেইল', () => show(b.addr)),
       button('মুছুন', async () => { if (confirm(b.addr + ' মুছবেন?')) { await load({ action: 'delete', addr: b.addr }); await show(''); } }))));
 }
-function openPanel(menu) {
+function openPanel() {
   close(); panel = el('div', { id: 'tmPanel' }); document.body.append(panel);
-  if (!menu) { view = data.mails; render(); return; }
-  const set = v => { localStorage.setItem('tm_mode', v); close(); paint(); };
-  panel.append(el('h3', { textContent: 'এই বাটনে কী রাখবেন?' }), button('ইমেইল রাখুন', () => set('mail')), button('নোট রাখুন', () => set('note')),
-    button('নোট এডিট', () => { close(); pwOpen(); }), button('ইনবক্স ও হিস্ট্রি', () => { view = data.mails; render(); }), button('বাতিল', close));
+  view = data.mails; render();
 }
 let next = makeLocal();
 document.addEventListener('click', e => {
-  const box = e.target.closest?.('#pwBox');
-  if (!box || !data) return; // off: the original Copy note behaviour runs
-  const now = Date.now(), double = now - tapAt < 400, mail = mode() === 'mail';
+  if (!e.target.closest?.('#mailBox') || !data) return;
+  const now = Date.now(), double = now - tapAt < 400;
   tapAt = double ? 0 : now;
-  if (double) { e.stopPropagation(); clearTimeout(pending); openPanel(true); return; }
-  if (!mail) { if (!pwn) { e.stopPropagation(); pending = setTimeout(pwOpen, 400); } return; }
-  e.stopPropagation();
+  if (double) { clearTimeout(pending); openPanel(); return; }
   if (otp) { copy(otp); return; }
   const addr = next + '@' + pick(data.domains);
   copy(addr); // must run inside the tap
@@ -96,7 +85,7 @@ document.addEventListener('click', e => {
     next = makeLocal(); say('Copied ✓');
     load({ addr }).catch(() => say('আবার চাপুন', 4000));
   }, 400);
-}, true);
+});
 async function tick() {
   if (document.hidden || busy || Date.now() < wait) return;
   busy = true; try { await load(); } catch (e) {} busy = false;
