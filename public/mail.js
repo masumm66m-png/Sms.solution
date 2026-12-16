@@ -7,7 +7,7 @@ document.head.append(el('style', { textContent: `
 #tmPanel pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
 @media(prefers-color-scheme:dark){#tmPanel{background:#0d1b2e;color:#e8eef5}}` }));
 const sess = () => { try { return localStorage.getItem('msp_sess') || ''; } catch (e) { return ''; } };
-let data = null, panel = null, otp = '', timer = 0, tapAt = 0, pending = 0, busy = false, note = '', filter = '', view = [], wait = 0;
+let data = null, panel = null, otp = '', timer = 0, pending = 0, busy = false, note = '', filter = '', view = [], wait = 0;
 const pick = a => a[crypto.getRandomValues(new Uint32Array(1))[0] % a.length];
 const first = 'alice emma olivia sophia mia grace lily nora ethan liam noah lucas james henry oliver jack'.split(' ');
 const last = 'carter brooks hayes parker reed foster morgan bennett collins turner walker miller cooper ward'.split(' ');
@@ -18,7 +18,7 @@ function paint() {
   const box = document.getElementById('mailBox'); if (!box) return;
   box.closest('.nhead')?.classList.toggle('mailon', !!data);
   const span = box.querySelector('span'), em = box.querySelector('em');
-  const a = otp || note || 'Copy email', b = otp ? 'OTP · tap to copy' : 'Double tap for inbox';
+  const a = otp || note || 'Copy email', b = otp ? 'OTP · tap to copy' : 'Tap to copy';
   if (span.textContent !== a) span.textContent = a;
   if (em.textContent !== b) em.textContent = b;
   box.classList.toggle('ok', !!otp);
@@ -75,12 +75,11 @@ function openPanel() {
 let next = makeLocal();
 document.addEventListener('click', e => {
   if (!e.target.closest?.('#mailBox') || !data) return;
-  const now = Date.now(), double = now - tapAt < 400;
-  tapAt = double ? 0 : now;
-  if (double) { clearTimeout(pending); openPanel(); return; }
+  if (e.target.closest('.mopen')) { openPanel(); return; }
   if (otp) { copy(otp); return; }
   const addr = next + '@' + pick(data.domains);
   copy(addr); // must run inside the tap
+  clearTimeout(pending);
   pending = setTimeout(() => {
     next = makeLocal(); say('Copied ✓');
     load({ addr }).catch(() => say('আবার চাপুন', 4000));
