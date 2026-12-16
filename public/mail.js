@@ -1,6 +1,17 @@
 /* Temp email: "Copy email" button and inbox */
 (()=>{
-let data=null,box=null,msg="";
+let data=null,box=null,msg="",hist=false;
+const css=document.createElement("style");
+css.textContent=`#cNum .nhead .nbx{grid-template-columns:repeat(2,1fr)!important}
+#cNum .nhead .nbx .nb{width:100%!important;height:100%!important;font-size:22px!important;animation:btnPop .6s ease backwards}
+#cNum .nhead .nbx .nb:last-child{animation-delay:.15s}
+#cNum #mailBox{padding-left:4px!important;padding-right:28px!important}
+#cNum #mailBox span{font-size:12px!important}
+@keyframes btnPop{0%{opacity:0;transform:scale(.4)}70%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:none}}
+@keyframes btnSpin{to{transform:rotate(360deg)}}
+#loadNum.spin{animation:btnSpin .7s linear 2!important}`;
+document.head.appendChild(css);
+document.addEventListener("click",e=>{const b=e.target.closest("#nclear");if(b)b.querySelector("svg").animate([{transform:"rotate(0deg)"},{transform:"rotate(720deg)"}],{duration:1200,easing:"ease-in-out"})},true);
 const key=()=>"msp_mail_addr";
 const cur=()=>{if(!data)return"";const a=localStorage.getItem(key());return data.boxes.some(b=>b.addr===a)?a:(data.boxes[0]||{}).addr||""};
 async function api(body){
@@ -23,15 +34,15 @@ function draw(){
  if(!box||!data)return;
  const a=cur(),list=data.mails.filter(m=>m.addr===a);
  box.firstChild.innerHTML=`<h3 style="margin:0 0 8px">Temp email</h3><div style="word-break:break-all;margin-bottom:8px">${esc(a||"No address yet")}</div>`+
- `<div style="display:flex;gap:6px;margin-bottom:8px">${["copy","new","refresh","close"].map(x=>`<button data-m="${x}" style="${btn};flex:1">${x[0].toUpperCase()+x.slice(1)}</button>`).join("")}</div>`+
+ `<div style="display:flex;gap:6px;margin-bottom:8px">${["copy","new","history","refresh","close"].map(x=>`<button data-m="${x}" style="${btn};flex:1;padding:10px 2px;font-size:11.5px">${x[0].toUpperCase()+x.slice(1)}</button>`).join("")}</div>`+
  (msg?`<div style="margin-bottom:6px">${esc(msg)}</div>`:"")+
- (list.length?list.map(m=>`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(m.subject||"(no subject)")}</b><div style="font-size:11px;opacity:.6">${esc(m.frm||"")}</div>${m.otp?`<button data-m="otp" data-v="${esc(m.otp)}" style="${btn};margin:6px 0">Copy ${esc(m.otp)}</button>`:""}<div style="font-size:12px;white-space:pre-wrap;word-break:break-word">${esc(String(m.body||"").slice(0,800))}</div></div>`).join(""):`<div style="opacity:.6">No emails yet</div>`);
+ (hist?`<b>History</b>`+data.boxes.map(b=>`<button data-m="pick" data-v="${esc(b.addr)}" style="${btn};display:block;width:100%;margin-top:6px;text-align:left;word-break:break-all">${b.addr===a?"✓ ":""}${esc(b.addr)}<small style="display:block;opacity:.6">${new Date(b.at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"})}</small></button>`).join(""):list.length?list.map(m=>`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(m.subject||"(no subject)")}</b><div style="font-size:11px;opacity:.6">${esc(m.frm||"")}</div>${m.otp?`<button data-m="otp" data-v="${esc(m.otp)}" style="${btn};margin:6px 0">Copy ${esc(m.otp)}</button>`:""}<div style="font-size:12px;white-space:pre-wrap;word-break:break-word">${esc(String(m.body||"").slice(0,800))}</div></div>`).join(""):`<div style="opacity:.6">No emails yet</div>`);
 }
 function open(){
  box=document.createElement("div");
- box.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:14px";
- box.innerHTML='<div style="width:100%;max-width:420px;max-height:80vh;overflow:auto;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:14px"></div>';
- document.body.appendChild(box);msg="";draw();refresh();
+ box.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);display:flex;align-items:center;justify-content:center;padding:14px";
+ box.innerHTML='<div style="width:100%;max-width:420px;max-height:80vh;overflow:auto;background:#17120e;color:#fff;--text:#fff;--line:rgba(255,255,255,.18);--card:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:18px;padding:14px"></div>';
+ document.body.appendChild(box);msg="";hist=false;draw();refresh();
 }
 document.addEventListener("click",async e=>{
  const m=e.target.closest("[data-m]");
@@ -40,7 +51,9 @@ document.addEventListener("click",async e=>{
    if(x==="close"){box.remove();box=null;return}
    if(x==="copy"&&cur())msg=await copyText(cur())?"Copied":"Copy failed";
    if(x==="otp")msg=await copyText(m.dataset.v)?"Copied":"Copy failed";
-   if(x==="new")await create();
+   if(x==="new"){await create();hist=false}
+   if(x==="history")hist=!hist;
+   if(x==="pick"){localStorage.setItem(key(),m.dataset.v);hist=false;msg=await copyText(m.dataset.v)?"Copied":""}
    if(x==="refresh")await api();
    draw();return}
   if(box&&e.target===box){box.remove();box=null;return}
