@@ -1372,6 +1372,7 @@ async function handleAllocate(req, env, url) {
 
 // ===================== temp mail =====================
 const MAIL_KEEP = 30 * 86400e3;
+const EMPTY_KEEP = 3600e3; // an address that got no mail is dropped after 1 hour
 export class MailStore extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -1383,7 +1384,7 @@ export class MailStore extends DurableObject {
     this.sql.exec("INSERT OR IGNORE INTO box VALUES(?,?,?)", addr, user, Date.now());
     return this.sql.exec("SELECT user FROM box WHERE addr=?", addr).one().user === user;
   }
-  has(addr) { return this.sql.exec("SELECT 1 FROM box WHERE addr=?", addr).toArray().length > 0; }
+  has(addr) { return this.sql.exec("SELECT 1 FROM box WHERE addr=? AND (at>? OR EXISTS(SELECT 1 FROM msg WHERE msg.addr=box.addr))", addr, Date.now() - EMPTY_KEEP).toArray().length > 0; }
   add(addr, frm, subject, body, otp) {
     this.sql.exec("DELETE FROM msg WHERE at<?", Date.now() - MAIL_KEEP);
     this.sql.exec("INSERT INTO msg(addr,frm,subject,body,otp,at) VALUES(?,?,?,?,?,?)", addr, frm, subject, body, otp, Date.now());
@@ -1394,6 +1395,7 @@ export class MailStore extends DurableObject {
     this.sql.exec("DELETE FROM box WHERE addr=?", addr);
   }
   list(user, addr = "") {
+    this.sql.exec("DELETE FROM box WHERE user=? AND at<? AND NOT EXISTS(SELECT 1 FROM msg WHERE msg.addr=box.addr)", user, Date.now() - EMPTY_KEEP);
     return {
       boxes: this.sql.exec("SELECT addr,at,(SELECT COUNT(*) FROM msg WHERE msg.addr=box.addr) AS n FROM box WHERE user=? ORDER BY at DESC LIMIT 200", user).toArray(),
       mails: this.sql.exec("SELECT m.* FROM msg m JOIN box b ON b.addr=m.addr WHERE b.user=? AND (?='' OR m.addr=?) ORDER BY m.id DESC LIMIT 50", user, addr, addr).toArray()
