@@ -1,12 +1,14 @@
 /* Temp email: "Copy email" button and inbox */
 (()=>{
 let data=null,box=null,msg="",hist=false,tap=null;
+let otp=null,note="",noteTimer=0,lastCopy=0,lastPoll=0,otpTap=0;
 const css=document.createElement("style");
 css.textContent=`#cNum .nhead .nbx{grid-template-columns:repeat(2,1fr)!important}
 #cNum .nhead .nbx .nb{width:100%!important;height:100%!important;font-size:22px!important;animation:btnPop .6s ease backwards}
 #cNum .nhead .nbx .nb:last-child{animation-delay:.15s}
 #cNum #mailBox{padding-left:4px!important;padding-right:28px!important}
 #cNum #mailBox span{font-size:12px!important}
+#cNum #mailBox.hasotp span{font-size:19px!important;letter-spacing:1px}
 #cNum #mailBox{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #cNum #mailBox em{font-size:9px!important;line-height:1.2!important;white-space:normal!important;overflow:visible!important;word-break:break-all;max-width:100%}
 @keyframes btnPop{0%{opacity:0;transform:scale(.4)}70%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:none}}
@@ -19,23 +21,37 @@ const key=()=>"msp_mail_addr:"+who();
 const cur=()=>{if(!data)return"";const a=localStorage.getItem(key());return data.boxes.some(b=>b.addr===a)?a:(data.boxes[0]||{}).addr||""};
 async function api(body){
  const ss=gS("msp_sess");if(!ss)return null;
- const owner=who(),a=localStorage.getItem(key());
+ const owner=who(),a=box?localStorage.getItem(key()):"";lastPoll=Date.now();
  const r=await fetch("/api/mail"+(a?"?addr="+encodeURIComponent(a):""),{method:body?"POST":"GET",cache:"no-store",headers:{"x-session":ss,"content-type":"application/json"},body:body?JSON.stringify(body):undefined});
  const j=await r.json().catch(()=>({}));
  if(!r.ok){if(r.status===401||r.status===403)data=null;throw new Error(j.error||"Error "+r.status)}
  if(owner!==who())return null; // account changed while loading
- j.who=owner;return data=j;
+ j.who=owner;data=j;checkOtp();return j;
 }
 /* after logout or account switch, forget the previous account's history */
 function guard(){
  if(!data||data.who===who())return;
- data=null;msg="";hist=false;
+ data=null;msg="";hist=false;otp=null;note="";lastCopy=0;
  if(tap){clearTimeout(tap.timer);tap=null}
  if(box){box.remove();box=null}
 }
+/* a new code from any of this account's addresses shows on the button for 20 seconds */
+function checkOtp(){
+ const k="msp_mail_seen:"+who(),saved=localStorage.getItem(k),seen=Number(saved)||0;
+ const top=data.mails.reduce((n,m)=>Math.max(n,m.id),seen);
+ localStorage.setItem(k,String(top));
+ if(saved===null)return; // first run on this device: don't show old codes
+ const m=data.mails.filter(m=>m.otp&&m.id>seen&&Date.now()-m.at<6e5).sort((x,y)=>y.id-x.id)[0];
+ if(!m)return;
+ const o=otp={code:m.otp};
+ setTimeout(()=>{if(otp===o){otp=null;show()}},20000);
+ show();
+}
+const set=(el,t)=>{if(el&&el.textContent!==t)el.textContent=t};
 const show=()=>{guard();const h=document.querySelector("#cNum .nhead");if(h)h.classList.toggle("mailon",!!data);
- const em=document.querySelector("#mailBox em"),t=(tap?tap.a:cur())||"Tap to copy";
- if(em&&em.textContent!==t)em.textContent=t;
+ const b=document.querySelector("#mailBox");if(b)b.classList.toggle("hasotp",!!otp&&!note);
+ set(document.querySelector("#mailBox span"),note||(otp?otp.code:"Copy email"));
+ set(document.querySelector("#mailBox em"),otp?"Tap to copy OTP":(tap?tap.a:cur())||"Tap to copy");
 };
 const newAddr=()=>{
  const w=()=>Array.from({length:6},()=>"abcdefghijklmnopqrstuvwxyz"[Math.random()*26|0]).join("");
@@ -51,7 +67,7 @@ async function tapCopy(){
   if(old)await copyText(old);
   return;
  }
- const t=tap={a:newAddr()};
+ const t=tap={a:newAddr()};lastCopy=Date.now();
  const copied=copyText(t.a); // must start inside the tap, or iPhone blocks it
  show();
  t.timer=setTimeout(async()=>{
@@ -62,7 +78,7 @@ async function tapCopy(){
  },350);
 }
 async function refresh(){try{await api()}catch(e){msg=e.message}show();draw()}
-function flash(t){const s=document.querySelector("#mailBox span");if(!s)return;s.textContent=t;setTimeout(()=>{if(s.isConnected)s.textContent="Copy email"},1400)}
+function flash(t){note=t;clearTimeout(noteTimer);noteTimer=setTimeout(()=>{note="";show()},1400);show()}
 const btn="padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:13px;font-weight:700";
 function draw(){
  if(!box||!data)return;
@@ -94,10 +110,21 @@ document.addEventListener("click",async e=>{
   if(box&&e.target===box){box.remove();box=null;return}
   if(!e.target.closest("#mailBox")||!data)return;
   if(e.target.closest(".mopen"))return open();
+  if(otp){ // code on the button: tap copies it, double tap still opens the inbox
+   const twice=Date.now()-otpTap<350;otpTap=Date.now();
+   const copied=copyText(otp.code);
+   if(twice)open();
+   flash(await copied?"Copied ✓":"Tap again");return;
+  }
   await tapCopy();
  }catch(err){msg=err.message;draw();flash("Failed")}
 },true);
 setTimeout(refresh,1500);
-setInterval(()=>{if(!document.hidden&&(box||!data))refresh();else show()},10000);
+// check every 4s for 5 minutes after copying an address (or with the inbox open), otherwise every 15s
+setInterval(()=>{
+ const fast=box||Date.now()-lastCopy<3e5;
+ if(!document.hidden&&Date.now()-lastPoll>=(fast?4000:15000))refresh();else show();
+},1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
 new MutationObserver(show).observe(document.body,{childList:true,subtree:true});
 })();
