@@ -14,16 +14,26 @@ css.textContent=`#cNum .nhead .nbx{grid-template-columns:repeat(2,1fr)!important
 #loadNum.spin{animation:btnSpin .7s linear 2!important}`;
 document.head.appendChild(css);
 document.addEventListener("click",e=>{const b=e.target.closest("#nclear");if(b)b.querySelector("svg").animate([{transform:"rotate(0deg)"},{transform:"rotate(720deg)"}],{duration:1200,easing:"ease-in-out"})},true);
-const key=()=>"msp_mail_addr";
+const who=()=>gS("msp_sess")?gS("msp_who"):"";
+const key=()=>"msp_mail_addr:"+who();
 const cur=()=>{if(!data)return"";const a=localStorage.getItem(key());return data.boxes.some(b=>b.addr===a)?a:(data.boxes[0]||{}).addr||""};
 async function api(body){
  const ss=gS("msp_sess");if(!ss)return null;
- const r=await fetch("/api/mail",{method:body?"POST":"GET",cache:"no-store",headers:{"x-session":ss,"content-type":"application/json"},body:body?JSON.stringify(body):undefined});
+ const owner=who(),a=localStorage.getItem(key());
+ const r=await fetch("/api/mail"+(a?"?addr="+encodeURIComponent(a):""),{method:body?"POST":"GET",cache:"no-store",headers:{"x-session":ss,"content-type":"application/json"},body:body?JSON.stringify(body):undefined});
  const j=await r.json().catch(()=>({}));
  if(!r.ok){if(r.status===401||r.status===403)data=null;throw new Error(j.error||"Error "+r.status)}
- return data=j;
+ if(owner!==who())return null; // account changed while loading
+ j.who=owner;return data=j;
 }
-const show=()=>{const h=document.querySelector("#cNum .nhead");if(h)h.classList.toggle("mailon",!!data);
+/* after logout or account switch, forget the previous account's history */
+function guard(){
+ if(!data||data.who===who())return;
+ data=null;msg="";hist=false;
+ if(tap){clearTimeout(tap.timer);tap=null}
+ if(box){box.remove();box=null}
+}
+const show=()=>{guard();const h=document.querySelector("#cNum .nhead");if(h)h.classList.toggle("mailon",!!data);
  const em=document.querySelector("#mailBox em"),t=(tap?tap.a:cur())||"Tap to copy";
  if(em&&em.textContent!==t)em.textContent=t;
 };
@@ -60,7 +70,7 @@ function draw(){
  box.firstChild.innerHTML=`<h3 style="margin:0 0 8px">Temp email</h3><div style="word-break:break-all;margin-bottom:8px">${esc(a||"No address yet")}</div>`+
  `<div style="display:flex;gap:6px;margin-bottom:8px">${["copy","new","history","refresh","close"].map(x=>`<button data-m="${x}" style="${btn};flex:1;padding:10px 2px;font-size:11.5px">${x[0].toUpperCase()+x.slice(1)}</button>`).join("")}</div>`+
  (msg?`<div style="margin-bottom:6px">${esc(msg)}</div>`:"")+
- (hist?`<b>History</b>`+data.boxes.map(b=>`<button data-m="pick" data-v="${esc(b.addr)}" style="${btn};display:block;width:100%;margin-top:6px;text-align:left;word-break:break-all">${b.addr===a?"✓ ":""}${esc(b.addr)}<small style="display:block;opacity:.6">${new Date(b.at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"})}</small></button>`).join(""):list.length?list.map(m=>`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(m.subject||"(no subject)")}</b><div style="font-size:11px;opacity:.6">${esc(m.frm||"")}</div>${m.otp?`<button data-m="otp" data-v="${esc(m.otp)}" style="${btn};margin:6px 0">Copy ${esc(m.otp)}</button>`:""}<div style="font-size:12px;white-space:pre-wrap;word-break:break-word">${esc(String(m.body||"").slice(0,800))}</div></div>`).join(""):`<div style="opacity:.6">No emails yet</div>`);
+ (hist?`<b>History</b>`+data.boxes.map(b=>`<button data-m="pick" data-v="${esc(b.addr)}" style="${btn};display:block;width:100%;margin-top:6px;text-align:left;word-break:break-all">${b.addr===a?"✓ ":""}${esc(b.addr)}<small style="display:block;opacity:.6">${new Date(b.at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"})} · ${b.n||0} email${b.n===1?"":"s"}</small></button>`).join(""):list.length?list.map(m=>`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(m.subject||"(no subject)")}</b><div style="font-size:11px;opacity:.6">${esc(m.frm||"")}</div>${m.otp?`<button data-m="otp" data-v="${esc(m.otp)}" style="${btn};margin:6px 0">Copy ${esc(m.otp)}</button>`:""}<div style="font-size:12px;white-space:pre-wrap;word-break:break-word">${esc(String(m.body||"").slice(0,800))}</div></div>`).join(""):`<div style="opacity:.6">No emails yet</div>`);
 }
 function open(){
  box=document.createElement("div");
@@ -69,6 +79,7 @@ function open(){
  document.body.appendChild(box);msg="";hist=false;draw();refresh();
 }
 document.addEventListener("click",async e=>{
+ guard();
  const m=e.target.closest("[data-m]");
  try{
   if(m){const x=m.dataset.m;msg="";
@@ -76,8 +87,8 @@ document.addEventListener("click",async e=>{
    if(x==="copy"&&cur())msg=await copyText(cur())?"Copied":"Copy failed";
    if(x==="otp")msg=await copyText(m.dataset.v)?"Copied":"Copy failed";
    if(x==="new"){await create();hist=false}
-   if(x==="history")hist=!hist;
-   if(x==="pick"){localStorage.setItem(key(),m.dataset.v);show();hist=false;msg=await copyText(m.dataset.v)?"Copied":""}
+   if(x==="history"){hist=!hist;if(hist)await api()}
+   if(x==="pick"){localStorage.setItem(key(),m.dataset.v);show();hist=false;msg=await copyText(m.dataset.v)?"Copied":"";await api()}
    if(x==="refresh")await api();
    draw();return}
   if(box&&e.target===box){box.remove();box=null;return}
