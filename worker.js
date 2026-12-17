@@ -764,7 +764,7 @@ async function handleAuthGroup(req, env, url) {
 
   if (p === "/api/config") {
     const t = String(env.TELEGRAM_USERNAME || "").replace(/^@/, "").replace(/[^A-Za-z0-9_]/g, "");
-    return J(200, { telegram: t, weekStart: WEEK_START(env), siteName: env.SITE_NAME || "SMS Solution" });
+    return J(200, { features: await getFeatures(env), telegram: t, weekStart: WEEK_START(env), siteName: env.SITE_NAME || "SMS Solution" });
   }
 
   if (p === "/api/auth") {
@@ -822,6 +822,11 @@ async function handleAuthGroup(req, env, url) {
     }
 
     let b = {}; try { b = await req.json(); } catch (e) {}
+    if (b.action === "features") {
+      const f = b.features || {}, next = { cli: !!f.cli, add: !!f.add, mail: !!f.mail };
+      await env.DB.put("features", JSON.stringify(next));
+      return withRenewHeaders(J(200, { features: next }), s);
+    }
     if (b.action === "search") {
       const q = String(b.q || "").trim().toLowerCase().slice(0, 100);
       if (!q) return withRenewHeaders(J(200, { results: [] }), s);
@@ -1311,7 +1316,7 @@ async function handleRangeMemo(req, env) {
 async function handleAllocate(req, env, url) {
   const s = await getSession(req, env, env.SESSION_SECRET);
   if (!s) return J(401, { error: "auth" });
-  const enabled = s.role === "admin" || !!(s.user && s.user.allocate);
+  const enabled = (await getFeatures(env)).add && (s.role === "admin" || !!(s.user && s.user.allocate));
   if (req.method === "GET" && url.searchParams.get("status")) return withRenewHeaders(J(200, { enabled }), s);
   if (!enabled) return withRenewHeaders(J(403, { error: "alloc_off" }), s);
   const base = String(env.ALLOCATOR_URL || "").trim().replace(/\/+$/, "");
@@ -1402,6 +1407,11 @@ export class MailStore extends DurableObject {
     };
   }
 }
+async function getFeatures(env) {
+  let f = null;
+  try { f = await env.DB.get("features", { type: "json" }); } catch (e) {}
+  return { cli: !f || f.cli !== false, add: !f || f.add !== false, mail: !f || f.mail !== false };
+}
 const mailStore = env => env.MAIL.get(env.MAIL.idFromName("all"));
 function findOtp(t) {
   const m = t.match(/(?:code|otp|pin|passcode|কোড)\D{0,60}?\b(\d{4,8})\b/i) || t.match(/\b(\d{4,8})\b\D{0,40}?(?:code|otp|কোড)/i);
@@ -1415,6 +1425,7 @@ const htmlText = h => String(h || "").replace(/<(style|script)[\s\S]*?<\/\1>/gi,
 async function handleMail(req, env, url) {
   const s = await getSession(req, env, env.SESSION_SECRET);
   if (!s) return J(401, { error: "auth" });
+  if (!(await getFeatures(env)).mail) return J(403, { error: "mail_off" });
   if (s.role !== "user" || !s.user.mail) return J(403, { error: "mail_off" });
   const domains = String(env.MAIL_DOMAIN || "").toLowerCase().split(",").map(d => d.trim()).filter(Boolean);
   if (!domains.length) return J(503, { error: "MAIL_DOMAIN is not set" });
@@ -1435,6 +1446,7 @@ async function handleMail(req, env, url) {
 // ===================== Worker entry: routes API, falls through to static assets =====================
 export default {
   async email(message, env) {
+    if (!(await getFeatures(env)).mail) return message.setReject("Mail is disabled");
     const addr = String(message.to).toLowerCase(), store = mailStore(env);
     if (!await store.has(addr)) return message.setReject("Unknown address");
     const m = await PostalMime.parse(message.raw);
@@ -1475,6 +1487,9 @@ export default {
       }
       if (p === "/api/request") {
         return await handleRequest(req, env, url);
+      }
+      if ((p === "/api/cli-search" || p === "/api/cli-rates") && !(await getFeatures(env)).cli) {
+        return J(403, { error: "cli_off" });
       }
       if (p === "/api/cli-search") {
         return await handleCliSearch(req, env, url);
