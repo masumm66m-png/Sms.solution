@@ -1384,15 +1384,20 @@ export class MailStore extends DurableObject {
     this.sql = ctx.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS box(addr TEXT PRIMARY KEY, user TEXT, at INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS msg(id INTEGER PRIMARY KEY AUTOINCREMENT, addr TEXT, frm TEXT, subject TEXT, body TEXT, otp TEXT, at INTEGER)");
+    try { this.sql.exec("ALTER TABLE msg ADD COLUMN html TEXT"); } catch (e) {}
   }
   create(addr, user) {
     this.sql.exec("INSERT OR IGNORE INTO box VALUES(?,?,?)", addr, user, Date.now());
     return this.sql.exec("SELECT user FROM box WHERE addr=?", addr).one().user === user;
   }
   has(addr) { return this.sql.exec("SELECT 1 FROM box WHERE addr=? AND (at>? OR EXISTS(SELECT 1 FROM msg WHERE msg.addr=box.addr))", addr, Date.now() - EMPTY_KEEP).toArray().length > 0; }
-  add(addr, frm, subject, body, otp) {
+  add(addr, frm, subject, body, otp, html) {
     this.sql.exec("DELETE FROM msg WHERE at<?", Date.now() - MAIL_KEEP);
-    this.sql.exec("INSERT INTO msg(addr,frm,subject,body,otp,at) VALUES(?,?,?,?,?,?)", addr, frm, subject, body, otp, Date.now());
+    this.sql.exec("INSERT INTO msg(addr,frm,subject,body,otp,at,html) VALUES(?,?,?,?,?,?,?)", addr, frm, subject, body, otp, Date.now(), html);
+  }
+  html(user, id) {
+    const r = this.sql.exec("SELECT m.html FROM msg m JOIN box b ON b.addr=m.addr WHERE b.user=? AND m.id=?", user, id).toArray()[0];
+    return (r && r.html) || "";
   }
   remove(addr, user) {
     if (!this.sql.exec("SELECT 1 FROM box WHERE addr=? AND user=?", addr, user).toArray().length) return;
@@ -1403,7 +1408,7 @@ export class MailStore extends DurableObject {
     this.sql.exec("DELETE FROM box WHERE user=? AND at<? AND NOT EXISTS(SELECT 1 FROM msg WHERE msg.addr=box.addr)", user, Date.now() - EMPTY_KEEP);
     return {
       boxes: this.sql.exec("SELECT addr,at,(SELECT COUNT(*) FROM msg WHERE msg.addr=box.addr) AS n FROM box WHERE user=? ORDER BY at DESC LIMIT 200", user).toArray(),
-      mails: this.sql.exec("SELECT m.* FROM msg m JOIN box b ON b.addr=m.addr WHERE b.user=? AND (?='' OR m.addr=?) ORDER BY m.id DESC LIMIT 50", user, addr, addr).toArray()
+      mails: this.sql.exec("SELECT m.id,m.addr,m.frm,m.subject,m.body,m.otp,m.at FROM msg m JOIN box b ON b.addr=m.addr WHERE b.user=? AND (?='' OR m.addr=?) ORDER BY m.id DESC LIMIT 50", user, addr, addr).toArray()
     };
   }
 }
@@ -1430,6 +1435,8 @@ async function handleMail(req, env, url) {
   const domains = String(env.MAIL_DOMAIN || "").toLowerCase().split(",").map(d => d.trim()).filter(Boolean);
   if (!domains.length) return J(503, { error: "MAIL_DOMAIN is not set" });
   const user = "user:" + s.username.toLowerCase(), store = mailStore(env);
+  const id = Number(url.searchParams.get("id")) || 0;
+  if (req.method === "GET" && id) return withRenewHeaders(J(200, { html: await store.html(user, id) }), s);
   let addr = String(url.searchParams.get("addr") || "").trim().toLowerCase();
   if (req.method === "POST") {
     let b = {}; try { b = await req.json(); } catch (e) {}
@@ -1452,7 +1459,7 @@ export default {
     const m = await PostalMime.parse(message.raw);
     const subject = String(m.subject || "").slice(0, 300);
     const body = String(m.text || htmlText(m.html)).slice(0, 20000);
-    await store.add(addr, String(m.from?.address || message.from), subject, body, findOtp(subject + "\n" + body));
+    await store.add(addr, String(m.from?.address || message.from), subject, body, findOtp(subject + "\n" + body), String(m.html || "").slice(0, 300000));
   },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
