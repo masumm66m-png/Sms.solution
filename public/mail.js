@@ -84,13 +84,28 @@ async function tapCopy(){
 async function refresh(){try{await api()}catch(e){msg=e.message}show();draw()}
 function flash(t){note=t;clearTimeout(noteTimer);noteTimer=setTimeout(()=>{note="";show()},1400);show()}
 const btn="padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:13px;font-weight:700";
+let openId=0,drawn="",drawnBox=null;
+const htmls={};
+const link=t=>esc(t).replace(/https?:\/\/[^\s<>"']+?(?=[.,;:!?)\]]*(?:\s|$|&lt;|&gt;|&quot;))/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer" style="color:#60a5fa;text-decoration:underline">${u}</a>`);
+/* email HTML runs in a sandbox without scripts; links open in a new tab */
+const frame=h=>`<iframe sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="Email" style="width:100%;height:55vh;border:0;border-radius:10px;background:#fff;margin-top:6px" srcdoc="${esc(`<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src https: data:;style-src 'unsafe-inline'"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank"><style>body{margin:8px;font-family:system-ui;word-break:break-word}img{max-width:100%;height:auto}</style>`+h)}"></iframe>`;
+const mailCard=m=>{const on=m.id===openId,h=htmls[m.id];
+ return `<div style="border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px;margin-top:8px"><div data-m="open" data-v="${m.id}" role="button" style="cursor:pointer;display:flex;gap:8px"><div style="flex:1;min-width:0;word-break:break-word"><b>${esc(m.subject||"(no subject)")}</b><div style="font-size:11px;opacity:.6">${esc(m.frm||"")} · ${new Date(m.at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"})}</div></div><span>${on?"▲":"▼"}</span></div>${m.otp?`<button data-m="otp" data-v="${esc(m.otp)}" style="${btn};margin-top:6px">Copy ${esc(m.otp)}</button>`:""}${!on?"":h===undefined?`<div style="opacity:.6;margin-top:6px">Loading…</div>`:h?frame(h):`<div style="font-size:12px;white-space:pre-wrap;word-break:break-word;margin-top:6px">${link(String(m.body||""))}</div>`}</div>`};
+async function openMail(id){
+ openId=openId===id?0:id;draw();
+ if(!openId||htmls[id]!==undefined)return;
+ const r=await fetch("/api/mail?id="+id,{cache:"no-store",headers:{"x-session":gS("msp_sess")}});
+ if(!r.ok){openId=0;throw new Error("Could not load email")}
+ htmls[id]=(await r.json()).html||"";draw();
+}
 function draw(){
  if(!box||!data)return;
  const a=cur(),list=data.mails.filter(m=>m.addr===a);
- box.firstChild.innerHTML=`<h3 style="margin:0 0 8px">Temp email</h3><div style="word-break:break-all;margin-bottom:8px">${esc(a||"No address yet")}</div>`+
+ const out=`<h3 style="margin:0 0 8px">Temp email</h3><div style="word-break:break-all;margin-bottom:8px">${esc(a||"No address yet")}</div>`+
  `<div style="display:flex;gap:6px;margin-bottom:8px">${["copy","new","history","refresh","close"].map(x=>`<button data-m="${x}" style="${btn};flex:1;padding:10px 2px;font-size:11.5px">${x[0].toUpperCase()+x.slice(1)}</button>`).join("")}</div>`+
  (msg?`<div style="margin-bottom:6px">${esc(msg)}</div>`:"")+
- (hist?`<b>History</b>`+data.boxes.filter(alive).map(b=>`<button data-m="pick" data-v="${esc(b.addr)}" style="${btn};display:flex;align-items:center;gap:8px;width:100%;margin-top:6px;text-align:left;word-break:break-all"><span style="flex:1;min-width:0">${b.addr===a?"✓ ":""}${esc(b.addr)}<small style="display:block;opacity:.6">${new Date(b.at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"})}</small></span>${b.n?`<span style="flex:none;min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#16a34a;color:#fff;font-size:12px;line-height:24px;text-align:center">${b.n}</span>`:""}</button>`).join(""):list.length?list.map(m=>`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(m.subject||"(no subject)")}</b><div style="font-size:11px;opacity:.6">${esc(m.frm||"")}</div>${m.otp?`<button data-m="otp" data-v="${esc(m.otp)}" style="${btn};margin:6px 0">Copy ${esc(m.otp)}</button>`:""}<div style="font-size:12px;white-space:pre-wrap;word-break:break-word">${esc(String(m.body||"").slice(0,800))}</div></div>`).join(""):`<div style="opacity:.6">No emails yet</div>`);
+ (hist?`<b>History</b>`+data.boxes.filter(alive).map(b=>`<button data-m="pick" data-v="${esc(b.addr)}" style="${btn};display:flex;align-items:center;gap:8px;width:100%;margin-top:6px;text-align:left;word-break:break-all"><span style="flex:1;min-width:0">${b.addr===a?"✓ ":""}${esc(b.addr)}<small style="display:block;opacity:.6">${new Date(b.at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"})}</small></span>${b.n?`<span style="flex:none;min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#16a34a;color:#fff;font-size:12px;line-height:24px;text-align:center">${b.n}</span>`:""}</button>`).join(""):list.length?list.map(mailCard).join(""):`<div style="opacity:.6">No emails yet</div>`);
+ if(out!==drawn||box!==drawnBox){box.firstChild.innerHTML=out;drawn=out;drawnBox=box} // no rewrite on each poll, so an open email stays put
 }
 function open(){
  box=document.createElement("div");
@@ -107,6 +122,7 @@ document.addEventListener("click",async e=>{
    if(x==="copy"&&cur())msg=await copyText(cur())?"Copied":"Copy failed";
    if(x==="otp")msg=await copyText(m.dataset.v)?"Copied":"Copy failed";
    if(x==="new"){await create();hist=false}
+   if(x==="open"){await openMail(Number(m.dataset.v));return}
    if(x==="history"){hist=!hist;if(hist)await api()}
    if(x==="pick"){localStorage.setItem(key(),m.dataset.v);show();hist=false;msg=await copyText(m.dataset.v)?"Copied":"";await api()}
    if(x==="refresh")await api();
