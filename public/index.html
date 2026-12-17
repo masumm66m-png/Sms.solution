@@ -876,7 +876,7 @@ input,select,textarea,button{touch-action:manipulation}
 <div id="cNum" hidden>
 <div class="nhead"><div class="stats" id="nstats"></div>
 <div class="panel nbpanel"><div class="nbtns nbx"><button class="ghost nb" id="starF" title="Starred only" aria-label="Starred only">&#9733;</button><button class="ghost nb tg on" id="optPlus" aria-pressed="true" title="Show plus sign">+</button><button class="ghost nb tg on" id="optCC" aria-pressed="true" title="Show country code">CC</button><button class="ghost nb" id="starSync" title="Sync stars, notes, password note and copied marks to the cloud" aria-label="Sync to cloud">&#9729;</button><button class="ghost nb" id="loadNum" title="Reload" aria-label="Reload">&#8635;</button></div></div></div>
-<div class="bar nbar"><div class="sbx"><svg class="sic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="nq" type="search" placeholder="Search number, country, note…"><button type="button" id="nx" aria-label="Clear search">&#10005;</button></div><button class="ghost nb" id="cliBtn" title="CLI Search" aria-label="CLI Search">CLI Search</button><button class="ghost nb" id="nclear" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div>
+<div class="bar nbar"><div class="sbx"><svg class="sic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="nq" type="search" placeholder="Search number, country, note…"><button type="button" id="nx" aria-label="Clear search">&#10005;</button></div><button class="ghost nb" id="cliBtn" title="CLI/Range" aria-label="CLI/Range">CLI/Range</button><button class="ghost nb" id="nclear" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div>
 <div class="prog" id="nprog"></div><div id="nerr"></div>
 </div>
 <div id="cReq" hidden>
@@ -889,6 +889,7 @@ input,select,textarea,button{touch-action:manipulation}
 </div>
 <div id="adm" hidden><div class="adm">
 <header><div><div class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.4" fill="url(#gBg)"/><rect x="3.8" y="4.8" width="16.4" height="12" rx="5" fill="#fff"/><path d="M10.5 16.2L7 20.6L7.8 16.2Z" fill="#fff"/><g fill="#4f5bf2"><circle cx="8.4" cy="10.8" r="1.15"/><circle cx="12" cy="10.8" r="1.15"/><circle cx="15.6" cy="10.8" r="1.15"/></g></svg></span><div class="wm"><b data-site-name>SMS Solution</b></div></div><div class="sub" id="asub">Admin dashboard</div></div><button class="ghost" id="aout">Log out</button></header>
+<div id="featBox" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:8px 0 12px;font-size:13px;font-weight:700"><label><input type="checkbox" data-feat="cli" disabled> CLI</label><label><input type="checkbox" data-feat="add" disabled> Number add</label><label><input type="checkbox" data-feat="mail" disabled> Email</label><small id="featMsg"></small></div>
 <div class="atabs"><button class="on" data-at="u">Users</button><button data-at="s">Stats</button><button data-at="n">Notices</button></div>
 <div id="aUsersWrap">
 <div class="usubs"><button class="on" data-us="c">Current users</button><button data-us="l">Upstream users</button></div>
@@ -941,14 +942,14 @@ input,select,textarea,button{touch-action:manipulation}
 <div id="tm" hidden><div class="pbox" role="dialog" aria-modal="true" aria-label="Messages today">
 <div class="phd"><div><b id="tmn"></b><small id="tms"></small></div><button class="ghost" id="tmx" aria-label="Close">&#10005;</button></div>
 <div id="tmList"></div></div></div>
-<div id="cm" hidden><div class="pbox" role="dialog" aria-modal="true" aria-label="CLI Search">
-<div class="phd"><div><b>CLI Search</b><small>Find the ranges that run a sender</small></div><button class="ghost" id="cmx" aria-label="Close">&#10005;</button></div>
+<div id="cm" hidden><div class="pbox" role="dialog" aria-modal="true" aria-label="CLI/Range">
+<div class="phd"><div><b>CLI/Range</b><small>Find the ranges that run a sender</small></div><button class="ghost" id="cmx" aria-label="Close">&#10005;</button></div>
 <div class="cmbar2"><input id="cmq" type="search" placeholder="CLI…" enterkeyhint="search" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Search CLI"><input id="amq" type="search" placeholder="Range…" enterkeyhint="search" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Search ranges" hidden><button id="cmgo" class="cmic" title="Search" aria-label="Search"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button><button id="cmrl" class="ghost cmic" title="Reload (clear)" aria-label="Reload and clear"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div>
 <div class="prog" id="cmprog"></div><div id="cmerr"></div><div id="cmlist"></div><div class="prog" id="amprog"></div><div id="amerr"></div><div id="amlist"></div></div></div>
 <div id="sm" hidden><div class="qbox" role="dialog" aria-modal="true" aria-label="Star number"><h3>&#9733; Star number</h3><div class="qs" id="sms"></div><input id="smi" type="text" placeholder="Note" autocomplete="off" autocapitalize="none" enterkeyhint="done"><div class="scnt" id="smc">0</div><div class="qa"><button class="ghost" id="smx">Cancel</button><button id="smok">Save</button><button class="ghost" id="smd" hidden>Remove star</button></div></div></div>
 <div id="pwm" hidden><div class="qbox" role="dialog" aria-modal="true" aria-label="Notes"><h3>Copy note</h3><div class="qs">Tap the circle to choose which note gets copied. Saved to your cloud.</div><div id="pwl"></div><div class="qa"><button class="ghost" id="pwx">Cancel</button><button id="pwok">Save</button></div></div></div>
 <div id="qm" hidden><div class="qbox"><h3 id="qt"></h3><div class="qs" id="qs"></div><input id="qn" type="number" min="1" inputmode="numeric"><div class="qe" id="qe"></div><div class="qa"><button class="ghost" id="qc">Cancel</button><button id="qok">Confirm</button></div></div></div>
-<div id="am" hidden><div class="qbox"><h3 id="amt"></h3><div class="qs" id="ams"></div><input id="amn" type="number" min="1" max="500" inputmode="numeric" placeholder="How many?"><div class="qe" id="ame"></div><div class="qa"><button class="ghost" id="amc">Cancel</button><button id="amok">Allocate</button></div></div></div>
+<div id="am" hidden><div class="qbox" style="position:relative"><button type="button" class="ghost" id="amX" aria-label="Close" style="position:absolute;top:8px;right:8px;width:34px;height:34px;padding:0">&#10005;</button><h3 id="amt" style="padding-right:40px"></h3><div class="qs" id="ams"></div><input id="amn" type="number" min="1" max="500" inputmode="numeric" placeholder="How many?"><div class="qe" id="ame"></div><div class="qa"><button class="ghost" id="amc">Cancel</button><button id="amok">Allocate</button></div></div></div>
 <script>
 const API="/api/messages";
 /* Stay logged in: one retry on a 401 (a short server hiccup must not log you out) and pick up renewed login tokens. */
@@ -1686,9 +1687,16 @@ async function cpanelAdd(btn,range){
  }catch(e){$("cmerr").innerHTML='<div class="err">'+esc(e.message)+'</div>'}
  finally{apbusy=false;btn.disabled=false;btn.textContent=o}
 }
-function amClose(){if(ambusy)return;$("am").hidden=true;amctx=null}
+function amClose(){$("am").hidden=true;if(!ambusy)amctx=null}
+$("amX").onclick=amClose;
+function toast(text,ok){
+ const d=document.createElement("div");d.setAttribute("role","status");d.textContent=text;
+ d.style.cssText="position:fixed;left:16px;right:16px;margin:0 auto;max-width:420px;top:calc(12px + env(safe-area-inset-top,0px));z-index:99999;padding:12px 16px;border-radius:14px;color:#fff;font-weight:700;font-size:14px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35);background:"+(ok?"#16a34a":"#dc2626");
+ document.body.appendChild(d);setTimeout(()=>d.remove(),5000);
+}
 function amOpen(i){
  const x=amres[i];if(!x)return;
+ if(ambusy){toast("An allocation is still running. Please wait.",false);return}
  amctx={name:x.name,info:[x.rate?"Rate $"+x.rate:"",x.perNum?x.perNum+" SMS per number":""].filter(Boolean).join(" \u00b7 ")};$("amt").textContent=x.name;$("ams").textContent=(amctx.info?amctx.info+" \u00b7 ":"")+"Max 500 per request";
  $("amn").value="";$("ame").textContent="";$("am").hidden=false;setTimeout(()=>$("amn").focus(),50);
 }
@@ -1697,15 +1705,16 @@ async function amDo(){
  const n=Number($("amn").value);
  if(!Number.isInteger(n)||n<1||n>500){$("ame").textContent="Enter a quantity from 1 to 500.";return}
  const name=amctx.name;
- ambusy=true;cmBtn();$("amok").disabled=true;$("amc").disabled=true;$("amn").disabled=true;$("ame").textContent="";$("ams").textContent="Allocating\u2026 this can take up to a minute.";
+ ambusy=true;cmBtn();$("amok").disabled=true;$("amn").disabled=true;$("ame").textContent="";$("ams").textContent="Allocating\u2026 this can take up to a minute.";
  let ok=false;
  try{
   const j=await rcall("/api/allocate",{method:"POST",headers:{"Content-Type":"application/json","x-session":gS("msp_sess")},body:JSON.stringify({range:name,amount:n})});
   ok=true;
   $("amerr").innerHTML="";
   $("amprog").textContent="\u2713 "+j.allocated+" number"+(j.allocated===1?"":"s")+" allocated from "+name;
- }catch(e){$("ame").textContent=e.message}
- finally{ambusy=false;cmBtn();$("amok").disabled=false;$("amc").disabled=false;$("amn").disabled=false;$("ams").textContent=(amctx&&amctx.info?amctx.info+" \u00b7 ":"")+"Max 500 per request"}
+  toast($("amprog").textContent,true);
+ }catch(e){$("ame").textContent=e.message;toast("Allocation failed ("+name+"): "+e.message,false)}
+ finally{ambusy=false;cmBtn();$("amok").disabled=false;$("amn").disabled=false;$("ams").textContent=(amctx&&amctx.info?amctx.info+" \u00b7 ":"")+"Max 500 per request"}
  if(ok){$("am").hidden=true;amctx=null;if(gS("msp_who"))rload(true).catch(()=>{})}
 }
 $("amq").addEventListener("keydown",e=>{if(e.key==="Enter")cmGo()});
@@ -2374,6 +2383,42 @@ document.addEventListener("touchmove",function(e){if(e.touches&&e.touches.length
 var t=0;document.addEventListener("touchend",function(e){var n=Date.now();if(n-t<300&&!(e.target.closest&&e.target.closest("input,textarea,select,.s-pw")))e.preventDefault();t=n},{passive:false});
 })();
 </script>
+<style>html.f-nocr #cliBtn{display:none!important}html.f-nomail #mailBox{display:none!important}html.f-nocli #cmq{display:none!important}</style>
+<script>
+/* Admin feature switches: CLI search, number add, email */
+(()=>{
+let F={cli:true,add:true,mail:true};
+const boxes=[...document.querySelectorAll("#featBox input")];
+function apply(f){
+ F=f;const c=document.documentElement.classList;
+ c.toggle("f-nocr",!f.cli&&!f.add);c.toggle("f-nocli",!f.cli);if(!f.cli)$("cmq").value="";c.toggle("f-nomail",!f.mail);
+ boxes.forEach(b=>{b.checked=f[b.dataset.feat];b.disabled=false});
+}
+async function load(){
+ try{const j=await(await fetch("/api/config",{cache:"no-store"})).json();if(j.features)apply(j.features)}catch(e){}
+}
+boxes.forEach(b=>b.onchange=async()=>{
+ const next={...F,[b.dataset.feat]:b.checked};boxes.forEach(x=>x.disabled=true);
+ try{apply((await acall({action:"features",features:next})).features);$("featMsg").textContent="Saved"}
+ catch(e){apply(F);$("featMsg").textContent="Save failed"}
+});
+/* re-check permission each time the popup opens; hide it if this user has nothing to use */
+$("cliBtn").addEventListener("click",async()=>{
+ await load();await amInit();
+ if(!F.cli&&!amOn){cmClose();toast("This feature is off.",false)}
+ else if(!F.cli)$("amq").hidden=false;
+});
+load();setInterval(()=>{if(!document.hidden)load()},30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+})();
+</script>
+<style>
+/* glass quantity boxes */
+#am,#qm{background:rgba(0,0,0,.35)!important}
+#am .qbox,#qm .qbox{background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.04)),color-mix(in srgb,var(--card) 55%,transparent)!important;border:1px solid var(--line)!important;border-radius:22px!important;color:var(--text);box-shadow:0 8px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.2)!important;-webkit-backdrop-filter:blur(24px) saturate(185%);backdrop-filter:blur(24px) saturate(185%)}
+#amn,#qn{background:rgba(255,255,255,.07)!important;border:1px solid var(--line)!important;border-radius:14px!important;color:var(--text)!important;box-shadow:inset 0 1px 3px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#amn:focus,#qn:focus{outline:none;border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--glow)}
+</style>
 <script src="/mail.js"></script>
 </body>
 </html>
