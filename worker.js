@@ -62,6 +62,7 @@ async function getConfig(env, fresh=false) {
     WEEK_START: c.weekStart || (legacy ? env.WEEK_START : "monday") || "monday",
     TELEGRAM_USERNAME: c.telegramUsername || (legacy ? env.TELEGRAM_USERNAME : "") || "",
     SITE_NAME: c.siteName || "SMS Solution",
+    TELEGRAM_BOT_TOKEN: c.tgBotTokenEnc ? await decryptConfigSecret(env,c.tgBotTokenEnc) : (env.TELEGRAM_BOT_TOKEN || ""),
     RAILWAY_APP_URL: c.railwayUrl || env.RAILWAY_APP_URL || "",
     RAILWAY_API_SECRET: c.railwaySecretEnc ? await decryptConfigSecret(env,c.railwaySecretEnc) : (env.RAILWAY_API_SECRET || ""),
     ALLOCATOR_URL: c.allocatorUrl || env.ALLOCATOR_URL || "",
@@ -136,11 +137,14 @@ async function setupRoute(req, env) {
     if (allocatorUrl && !validPanelUrl(allocatorUrl)) return J(400,{error:"Enter a valid HTTPS allocator URL."});
     const allocatorSecret=String(b.allocatorSecret||"").trim();
     const storedCfg=await env.DB.get("config",{type:"json"});
+    const tgRaw=String(b.tgBotToken||"").trim();
+    if (tgRaw && tgRaw!=="-" && !/^\d{6,12}:[A-Za-z0-9_-]{30,}$/.test(tgRaw)) return J(400,{error:"Telegram bot token looks wrong. Copy it from BotFather."});
+    const tgBotTokenEnc=tgRaw==="-"?"":tgRaw?await encryptConfigSecret(env,tgRaw):(storedCfg?.tgBotTokenEnc||"");
     const next={
       adminUser:adminUser||old.ADMIN_USER, adminPassHash:adminPass?await hashPw(adminPass):old.ADMIN_PASS_HASH,
       agentTokenEnc:agentToken?await encryptConfigSecret(env,agentToken):(await env.DB.get("config",{type:"json"}))?.agentTokenEnc || (old.AGENT_TOKEN?await encryptConfigSecret(env,old.AGENT_TOKEN):""),
       panelUrl, ratePercent:rate, dailyLimit:limit, weekStart:week, telegramUsername:telegram, siteName,
-      railwayUrl, allocatorUrl,
+      railwayUrl, allocatorUrl, tgBotTokenEnc,
       allocatorSecretEnc:allocatorSecret?await encryptConfigSecret(env,allocatorSecret):(storedCfg?.allocatorSecretEnc || (old.ALLOCATOR_SECRET?await encryptConfigSecret(env,old.ALLOCATOR_SECRET):"")),
       railwaySecretEnc:railwaySecret?await encryptConfigSecret(env,railwaySecret):(storedCfg?.railwaySecretEnc || (old.RAILWAY_API_SECRET?await encryptConfigSecret(env,old.RAILWAY_API_SECRET):""))
     };
@@ -153,7 +157,7 @@ async function setupRoute(req, env) {
 function validPanelUrl(v) { try { const u=new URL(v); return u.protocol==="https:" && !u.username && !u.password; } catch (_) { return false; } }
 async function setupPublicConfig(env) {
   const c=await getConfig(env,true);
-  return {configured:c.configured,adminUser:c.ADMIN_USER||"",adminPassSet:!!c.ADMIN_PASS_HASH,agentTokenLast4:last4(c.AGENT_TOKEN),panelUrl:c.PANEL_URL||"",ratePercent:Number(c.RATE_PERCENT),dailyLimit:Number(c.DAILY_LIMIT),weekStart:String(c.WEEK_START),telegramUsername:c.TELEGRAM_USERNAME||"",siteName:c.SITE_NAME||"SMS Solution",railwayUrl:c.RAILWAY_APP_URL||"",railwaySecretLast4:last4(c.RAILWAY_API_SECRET),allocatorUrl:c.ALLOCATOR_URL||"",allocatorSecretLast4:last4(c.ALLOCATOR_SECRET)};
+  return {configured:c.configured,adminUser:c.ADMIN_USER||"",adminPassSet:!!c.ADMIN_PASS_HASH,agentTokenLast4:last4(c.AGENT_TOKEN),tgBotTokenLast4:c.TELEGRAM_BOT_TOKEN?last4(c.TELEGRAM_BOT_TOKEN):"",panelUrl:c.PANEL_URL||"",ratePercent:Number(c.RATE_PERCENT),dailyLimit:Number(c.DAILY_LIMIT),weekStart:String(c.WEEK_START),telegramUsername:c.TELEGRAM_USERNAME||"",siteName:c.SITE_NAME||"SMS Solution",railwayUrl:c.RAILWAY_APP_URL||"",railwaySecretLast4:last4(c.RAILWAY_API_SECRET),allocatorUrl:c.ALLOCATOR_URL||"",allocatorSecretLast4:last4(c.ALLOCATOR_SECRET)};
 }
 
 // ===================== small helpers =====================
@@ -774,6 +778,24 @@ async function handleAuthGroup(req, env, url) {
     const ip=ipOf(req), rlKey="authfail:"+ip;
     const rl=await kvGetJSON(env,rlKey,{count:0});
     if (rl.count>=10) return J(429,{error:"Too many attempts. Try again later."});
+    if (b.action === "telegram") {
+      const tg = await checkTelegram(env, String(b.initData || ""));
+      if (!tg) { rl.count++; await env.DB.put(rlKey,JSON.stringify(rl),{expirationTtl:900}); return J(401, { error: "invalid" }); }
+      const us = await loadUsers(env, true), id = String(tg.id);
+      let u = Object.values(us).find(x => x.tgId === id);
+      const full = [tg.first_name, tg.last_name].filter(Boolean).join(" ").slice(0, 60) || ("User " + id);
+      if (!u) {
+        if (Object.values(us).filter(x => stOf(x) === "pending").length >= 100) return J(429, { error: "Too many waiting requests. Contact admin." });
+        u = { username: "tg_" + id, phone: "", status: "pending", createdAt: Date.now(), tgId: id };
+        if (nameTaken(u.username, us, env)) return J(400, { error: "invalid" });
+        await setPw(env, u, randPw(20));
+      }
+      u.tgName = full; u.tgPhoto = okPhoto(tg.photo_url || "");
+      us[u.username.toLowerCase()] = u; await saveUsers(env, us);
+      if (stOf(u) !== "active") return J(403, { error: "pending" });
+      if (u.disabled) return J(401, { error: "invalid" });
+      return J(200, { token: await newToken(u.username, "user", secret), role: "user", username: u.username, display: u.tgName, photo: u.tgPhoto, tg: u.username === "tg_" + u.tgId && !u.pwUserSet });
+    }
     if (!name || !pw) { rl.count++; await env.DB.put(rlKey,JSON.stringify(rl),{expirationTtl:900}); return J(401, { error: "invalid" }); }
     if (b.action === "signup") {
       rl.count++; await env.DB.put(rlKey,JSON.stringify(rl),{expirationTtl:900});
@@ -789,6 +811,23 @@ async function handleAuthGroup(req, env, url) {
       us[name.toLowerCase()] = nu; await saveUsers(env, us);
       await env.DB.delete(rlKey);
       return J(200, { ok: true });
+    }
+    if (b.action === "telegram-link") { // attach this Telegram account to an existing username + password
+      const tg = await checkTelegram(env, String(b.initData || ""));
+      if (!tg || !name || !pw) return J(401, { error: "invalid" });
+      const us = await loadUsers(env, true), id = String(tg.id), target = us[name.toLowerCase()];
+      if (!target || !(await checkPw(pw, target)) || target.disabled) { rl.count++; await env.DB.put(rlKey,JSON.stringify(rl),{expirationTtl:900}); return J(401, { error: "invalid" }); }
+      if (target.tgId && target.tgId !== id) return J(400, { error: "That account is already linked to another Telegram." });
+      const auto = Object.values(us).find(x => x.tgId === id && x.username !== target.username);
+      if (auto) {
+        if (auto.username !== "tg_" + id || stOf(auto) === "active") return J(400, { error: "This Telegram is already linked to another account." });
+        delete us[auto.username.toLowerCase()]; // drop the empty account made on first open
+      }
+      target.tgId = id; target.tgName = [tg.first_name, tg.last_name].filter(Boolean).join(" ").slice(0, 60) || ("User " + id); target.tgPhoto = okPhoto(tg.photo_url || "");
+      us[target.username.toLowerCase()] = target; await saveUsers(env, us);
+      await env.DB.delete(rlKey);
+      if (stOf(target) !== "active") return J(403, { error: "pending" });
+      return J(200, { token: await newToken(target.username, "user", secret), role: "user", username: target.username, display: target.tgName, photo: target.tgPhoto, tg: false });
     }
     const AU = env.ADMIN_USER;
     if (AU && safeEq(name, AU) && env.ADMIN_PASS_HASH && await checkPw(pw, env.ADMIN_PASS_HASH)) {
@@ -1026,10 +1065,11 @@ async function handleWallet(req, env, url) {
     }
     if (b.action === "setpassword") {
       const cur = String(b.current || "").slice(0, 200), next = String(b.password || "").slice(0, 200);
-      if (!cur || !(await checkPw(cur, u))) return J(400, { error: "Your current password is wrong." });
+      const tgFirst = u.tgId && u.username === "tg_" + u.tgId && !u.pwUserSet; // Telegram account that has never chosen its own password
+      if (!tgFirst && (!cur || !(await checkPw(cur, u)))) return J(400, { error: "Your current password is wrong." });
       if (next.length < 6) return J(400, { error: "New password must be at least 6 characters." });
-      if (next === cur) return J(400, { error: "New password must be different from the current one." });
-      await setPw(env, u, next); users[s.username.toLowerCase()] = u; await saveUsers(env, users);
+      if (!tgFirst && next === cur) return J(400, { error: "New password must be different from the current one." });
+      await setPw(env, u, next); u.pwUserSet = true; users[s.username.toLowerCase()] = u; await saveUsers(env, users);
       return withRenewHeaders(J(200, { ok: true }), s);
     }
     return J(400, { error: "Bad request" });
@@ -1412,6 +1452,24 @@ export class MailStore extends DurableObject {
     };
   }
 }
+/* ---- Telegram Mini App login: needs the TELEGRAM_BOT_TOKEN secret ---- */
+async function hmacRaw(key, msg) {
+  const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg)));
+}
+async function checkTelegram(env, initData) {
+  const tok = String((await getConfig(env)).TELEGRAM_BOT_TOKEN || "");
+  if (!tok || !initData || initData.length > 4000) return null;
+  const sp = new URLSearchParams(initData), hash = sp.get("hash") || "";
+  sp.delete("hash");
+  const data = [...sp.entries()].map(([k, v]) => k + "=" + v).sort().join("\n");
+  const secretKey = await hmacRaw(new TextEncoder().encode("WebAppData"), tok);
+  const hex = [...(await hmacRaw(secretKey, data))].map(b => b.toString(16).padStart(2, "0")).join("");
+  if (!safeEq(hex, hash)) return null;
+  if (Date.now() / 1000 - Number(sp.get("auth_date") || 0) > 86400) return null;
+  try { const u = JSON.parse(sp.get("user") || ""); return u && u.id ? u : null; } catch (e) { return null; }
+}
+const okPhoto = u => { try { const x = new URL(u); return x.protocol === "https:" && (x.hostname === "t.me" || x.hostname.endsWith(".telesco.pe") || x.hostname.endsWith(".cdn-telegram.org")) ? u : ""; } catch (e) { return ""; } };
 async function getFeatures(env) {
   let f = null;
   try { f = await env.DB.get("features", { type: "json" }); } catch (e) {}
