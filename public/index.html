@@ -1109,7 +1109,7 @@ function enter(){
  if(gS("msp_role")==="admin"){$("login").hidden=true;$("app").hidden=true;$("adm").hidden=false;document.documentElement.classList.add("isadm");aload();return}
  const w=gS("msp_who"),ph=gS("msp_photo"),dn=gS("msp_disp")||w;$("app").dataset.mode="user";
  const av=ph?'<img src="'+esc(ph)+'" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement(\'b\'),{className:\'av\',textContent:this.dataset.l}))" data-l="'+esc(dn.charAt(0).toUpperCase())+'" class="av">':WHOI;
- $("who").innerHTML=av+'<span class="wn">'+esc(dn)+'</span>'+CHEV;$("pw0").style.display=gS("msp_tg")?"none":"";$("who").hidden=false;$("bell").hidden=false;ruser=w;mkInit();start();nload();
+ $("who").innerHTML=av+'<span class="wn">'+esc(dn)+'</span>'+CHEV;$("who").hidden=false;$("bell").hidden=false;ruser=w;mkInit();start();nload();
 }
 async function acall(body){
  const r=await fetch("/api/admin",{method:body?"POST":"GET",headers:{"x-session":gS("msp_sess"),"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,cache:"no-store"});
@@ -2140,7 +2140,7 @@ function renderAc(){
    +'<button class="go" id="pgo">Save</button>'+(sv?'<button class="go ghost" id="pcancel">Cancel</button>':"")+'<div id="pmsg"></div>';
  }
  h+='<div class="ph">Change password</div>'
-  +'<input id="pw0" type="password" autocomplete="current-password" placeholder="Current password">'
+  +'<input id="pw0" type="password" autocomplete="current-password" placeholder="Current password"'+(gS("msp_tg")?' style="display:none"':'')+'>'
   +'<input id="pw1" type="password" autocomplete="new-password" placeholder="New password (min 6 characters)">'
   +'<input id="pw2" type="password" autocomplete="new-password" placeholder="Repeat new password">'
   +'<button class="go" id="pwgo">Change password</button><div id="pwmsg"></div>';
