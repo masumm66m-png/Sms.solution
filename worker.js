@@ -1543,7 +1543,7 @@ export default {
       if (p === "/api/notice" || p === "/api/noticeadmin") {
         return await handleNotice(req, env, url);
       }
-      if (p === "/api/mail") return await handleMail(req, env, url);
+      if (p === "/api/mail") { try { return await handleMail(req, env, url); } catch (e) { return J(500, { error: String((e && e.message) || e).slice(0, 80) }); } }
       if (p === "/api/marks") {
         return await handleMarks(req, env);
       }
