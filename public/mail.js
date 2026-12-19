@@ -1,7 +1,7 @@
 /* Temp email: "Copy email" button and inbox */
 (()=>{
 let data=null,box=null,msg="",hist=false,tap=null;
-let otp=null,note="",noteTimer=0,lastCopy=0,lastPoll=0,lastTap=0;
+let err="";let otp=null,note="",noteTimer=0,lastCopy=0,lastPoll=0,lastTap=0;
 const css=document.createElement("style");
 css.textContent=`#cNum .nhead .nbx{grid-template-columns:repeat(2,1fr)!important}
 #cNum .nhead .nbx .nb{width:100%!important;height:100%!important;font-size:22px!important;animation:btnPop .6s ease backwards}
@@ -30,9 +30,9 @@ async function api(body){
  const owner=who(),a=box?localStorage.getItem(key()):"";lastPoll=Date.now();
  const r=await fetch("/api/mail"+(a?"?addr="+encodeURIComponent(a):""),{method:body?"POST":"GET",cache:"no-store",headers:{"x-session":ss,"content-type":"application/json"},body:body?JSON.stringify(body):undefined});
  const j=await r.json().catch(()=>({}));
- if(!r.ok){if(r.status===401||r.status===403)data=null;throw new Error(j.error||"Error "+r.status)}
+ if(!r.ok){if(r.status===401||r.status===403)data=null;err=r.status===401?"":(j.error||"Error "+r.status);throw new Error(j.error||"Error "+r.status)}
  if(owner!==who())return null; // account changed while loading
- j.who=owner;data=j;checkOtp();return j;
+ err="";j.who=owner;data=j;checkOtp();return j;
 }
 /* after logout or account switch, forget the previous account's history */
 function guard(){
@@ -54,10 +54,10 @@ function checkOtp(){
  show();
 }
 const set=(el,t)=>{if(el&&el.textContent!==t)el.textContent=t};
-const show=()=>{guard();const h=document.querySelector("#cNum .nhead");if(h)h.classList.toggle("mailon",!!data);
+const show=()=>{guard();const h=document.querySelector("#cNum .nhead");if(h)h.classList.toggle("mailon",!!data||!!err);
  const b=document.querySelector("#mailBox");if(b)b.classList.toggle("hasotp",!!otp);
- set(document.querySelector("#mailBox span"),note||(otp?otp.code:"Copy email"));
- set(document.querySelector("#mailBox em"),otp?"Tap to copy OTP":(tap?tap.a:cur())||"Tap to copy");
+ set(document.querySelector("#mailBox span"),note||(otp?otp.code:(!data&&err?"Mail: "+err:"Copy email")));
+ set(document.querySelector("#mailBox em"),!data&&err?"Tap to retry":otp?"Tap to copy OTP":(tap?tap.a:cur())||"Tap to copy");
 };
 const FIRST="adam alex amy anna ava ben beth cara chad cole dana dean drew ella emma eric evan gina grace hank ivy jack jake jane jay jill joel john josh kate kyle lara leah leo liam lily lisa lucy luke mark mia mike nina noah nora owen paul rose ruby ryan sam sara sean seth tara tina toby tyler zoe".split(" ");
 const LAST="adams allen baker bell brown burns carter clark cole cook cruz davis diaz evans ford fox gray green hall hart hayes hill hunt james jones kelly king lane lee long marsh miller moore nash owens page parks price reed reid ross scott shaw smith stone tate wade walsh ward webb west white wood young".split(" ");
@@ -81,7 +81,7 @@ async function tapCopy(){
  if(tap===t)tap=null;
  show();draw();
 }
-async function refresh(){try{await api()}catch(e){msg=e.message}show();draw()}
+async function refresh(){try{await api()}catch(e){msg=e.message;if(!err&&gS("msp_sess"))err="offline"}show();draw()}
 function flash(t){note=t;clearTimeout(noteTimer);noteTimer=setTimeout(()=>{note="";show()},1400);show()}
 const btn="padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:13px;font-weight:700";
 let openId=0,drawn="",drawnBox=null;
@@ -128,7 +128,8 @@ document.addEventListener("click",async e=>{
    if(x==="refresh")await api();
    draw();return}
   if(box&&e.target===box){box.remove();box=null;return}
-  if(!e.target.closest("#mailBox")||!data)return;
+  if(!e.target.closest("#mailBox"))return;
+  if(!data){await refresh();return}
   if(e.target.closest(".mopen"))return open();
   if(otp){ // code on the button: tap copies it
    flash(await copyText(otp.code)?"Copied ✓":"Tap again");return;
