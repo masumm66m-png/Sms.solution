@@ -554,12 +554,12 @@ html[data-skin] #cm .pbox{background:var(--qbg);color:var(--text)}
 .cmbar2{display:flex;gap:6px;align-items:center;margin-bottom:8px}
 .cmbar2 input{flex:1 1 0;min-width:0;width:auto;margin-bottom:0!important;padding:0 11px;font-size:14px}
 .cmbar2 .cmic{flex:none;width:42px;height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:14px}
-#cm .rr.cr{grid-template-columns:minmax(0,1fr);gap:6px;padding:8px 10px}
-#cm .rr.cr .acts{display:flex;gap:6px}
-#cm .rr.cr .acts button{flex:1 1 0;min-width:0;height:30px;padding:0 6px;font-size:12px;white-space:nowrap;border-radius:11px}
-#cm .rr.cr .acts button:disabled{opacity:.45}
+#olist .rr.cr{grid-template-columns:minmax(0,1fr);gap:6px;padding:8px 10px}
+#olist .rr.cr .acts{display:flex;gap:6px}
+#olist .rr.cr .acts button{flex:1 1 0;min-width:0;height:30px;padding:0 6px;font-size:12px;white-space:nowrap;border-radius:11px}
+#olist .rr.cr .acts button:disabled{opacity:.45}
 .nrow .acts .tdy{white-space:nowrap}
-#cm .prog{margin:4px 2px 8px}
+#olist .prog{margin:4px 2px 8px}
 </style>
 <style>
 .ulink{color:var(--accent);font-weight:600;text-decoration:none}
@@ -822,10 +822,10 @@ input,select,textarea,button{touch-action:manipulation}
 
 /* ===== CLI search: slimmer boxes ===== */
 .cmbar2{gap:6px;margin-bottom:6px}
-#cm .cmbar2 input{height:34px;padding:0 14px;border-radius:999px;font-size:14px;line-height:34px;-webkit-appearance:none;appearance:none}
-#cm .cmbar2 input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
-#cm .cmbar2 .cmic{width:34px;height:34px;border-radius:50%}
-#cm .cmbar2 .cmic svg{width:16px;height:16px}
+#cReq .cmbar2 input{height:34px;padding:0 14px;border-radius:999px;font-size:14px;line-height:34px;-webkit-appearance:none;appearance:none}
+#cReq .cmbar2 input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+#cReq .cmbar2 .cmic{width:34px;height:34px;border-radius:50%}
+#cReq .cmbar2 .cmic svg{width:16px;height:16px}
 </style>
 <style>#cNum .nhead .nbpanel .nbx{grid-template-columns:repeat(2,1fr)!important;gap:6px}#cNum .nhead .nbpanel .nbx .nb{height:100%!important;width:100%;font-size:22px!important}</style>
 <style>
@@ -856,7 +856,7 @@ input,select,textarea,button{touch-action:manipulation}
 <div><div class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.4" fill="url(#gBg)"/><rect x="3.8" y="4.8" width="16.4" height="12" rx="5" fill="#fff"/><path d="M10.5 16.2L7 20.6L7.8 16.2Z" fill="#fff"/><g fill="#4f5bf2"><circle cx="8.4" cy="10.8" r="1.15"/><circle cx="12" cy="10.8" r="1.15"/><circle cx="15.6" cy="10.8" r="1.15"/></g></svg></span><div class="wm"><b data-site-name>SMS Solution</b></div></div><div class="sub" id="sub">&nbsp;</div></div>
 <div class="row"><button class="ghost" id="snd" type="button"></button><button class="ghost" id="bell" title="Notices" aria-label="Notices" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span id="bdg" hidden></span></button><span id="who" role="button" tabindex="0" aria-haspopup="dialog" title="My account" hidden></span></div>
 </header>
-<div class="tabs"><button class="on" data-t="msg">Messages</button><button data-t="num">Numbers</button><button data-t="req">Request</button></div>
+<div class="tabs"><button class="on" data-t="msg">Messages</button><button data-t="num">Numbers</button><button data-t="req">Others</button></div>
 <div id="cMsg">
 <div class="stats" id="stats"></div>
 <div class="panel" title="Day runs 6:00 AM to 6:00 AM Bangladesh time">
@@ -876,17 +876,18 @@ input,select,textarea,button{touch-action:manipulation}
 </div>
 <div id="cNum" hidden>
 <div class="nhead"><div class="stats" id="nstats"></div>
-<div class="panel nbpanel"><div class="nbtns nbx"><button class="ghost nb" id="starF" title="Starred only" aria-label="Starred only">&#9733;</button><button class="ghost nb tg on" id="optPlus" aria-pressed="true" title="Show plus sign">+</button><button class="ghost nb tg on" id="optCC" aria-pressed="true" title="Show country code">CC</button><button class="ghost nb" id="starSync" title="Sync stars, notes, password note and copied marks to the cloud" aria-label="Sync to cloud">&#9729;</button><button class="ghost nb" id="loadNum" title="Reload" aria-label="Reload">&#8635;</button></div></div></div>
-<div class="bar nbar"><div class="sbx"><svg class="sic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="nq" type="search" placeholder="Search number, country, note…"><button type="button" id="nx" aria-label="Clear search">&#10005;</button></div><select id="ofsel" aria-label="OTP filter"><option value="all">All</option><option value="yes">OTP received</option><option value="no">Not received</option></select><button class="ghost nb" id="cliBtn" title="CLI/Range" aria-label="CLI/Range">CLI/Range</button><button class="ghost nb" id="nclear" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div>
+<div class="panel nbpanel"><div class="nbtns nbx"><button class="ghost nb" id="starF" title="Starred only" aria-label="Starred only">&#9733;</button><button class="ghost nb tg on" id="optPlus" aria-pressed="true" title="Show plus sign">+</button><button class="ghost nb tg on" id="optCC" aria-pressed="true" title="Show country code">CC</button><button class="ghost nb" id="starSync" title="Sync stars, notes, password note and copied marks to the cloud" aria-label="Sync to cloud"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M7 19a5 5 0 0 1-.6-10A6 6 0 0 1 18 10.3 4.4 4.4 0 0 1 17.5 19z"/></svg></button><button class="ghost nb" id="loadNum" title="Reload" aria-label="Reload">&#8635;</button></div></div></div>
+<div class="bar nbar"><div class="sbx"><svg class="sic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="nq" type="search" placeholder="Search number, country, note…"><button type="button" id="nx" aria-label="Clear search">&#10005;</button></div><span id="cd" title="Auto refresh in"></span><div class="nright"><select id="ofsel" aria-label="OTP filter"><option value="all">All</option><option value="yes">OTP received</option><option value="no">Not received</option></select><button class="ghost nb" id="nclear" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div></div>
 
 <div class="prog" id="nprog"></div><div id="nerr"></div>
 </div>
 <div id="cReq" hidden>
+<div class="osub" id="osub" role="tablist"><button type="button" class="on" data-o="num">Request numbers</button><button type="button" data-o="range">Request range</button><button type="button" data-o="cli">CLI search</button></div>
 <div class="bar rbar"><input id="rq" type="search" placeholder="Range…" enterkeyhint="search" aria-label="Search range"><button id="rsearch" title="Search" aria-label="Search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button><button class="ghost" id="rreload" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div>
 <div class="prog" id="rprog"></div><div id="rerr"></div>
 </div>
 </div>
-<div id="body"><div id="list"></div><div id="nlist" hidden></div><div id="rlist" hidden></div></div>
+<div id="body"><div id="list"></div><div id="nlist" hidden></div><div id="rlist" hidden></div><div id="olist"></div></div>
 </div>
 </div>
 <div id="adm" hidden><div class="adm">
@@ -1307,7 +1308,7 @@ let starOnly=false;
 function starCnt(){const c=nums.filter(n=>stars[n.number]).length;$("starF").textContent="\u2605"+(c?" "+c:"");$("starF").classList.toggle("on",starOnly)}
 
 const optSet=()=>{$("optPlus").classList.toggle("on",optPlus);$("optPlus").setAttribute("aria-pressed",optPlus);$("optCC").classList.toggle("on",optCC);$("optCC").setAttribute("aria-pressed",optCC)};optSet();
-$("nclear").onclick=()=>$("loadNum").click();
+$("nclear").onclick=()=>{setAuto(autoSec);run(true);$("loadNum").click()};
 $("nx").onclick=()=>{$("nq").value="";nrender()};
 $("nlist").addEventListener("click",e=>{const o=e.target.closest(".hopt b");if(o){e.preventDefault();e.stopPropagation();$(o.dataset.o).click()}},true);
 $("optPlus").onclick=()=>{optPlus=!optPlus;localStorage.setItem("msp_optplus",optPlus?"1":"0");optSet();nrender()};
@@ -1398,7 +1399,7 @@ function nrender(){
  const tc=countBy(todayMsgs),rc=countBy(all);
  const got=n=>!!tc[n.number],ny=items.filter(got).length;
  const list0=ofil==="all"?items:items.filter(n=>got(n)===(ofil==="yes"));
- {const cn={all:items.length,yes:ny,no:items.length-ny},lb={all:"All",yes:"OTP received",no:"Not received"};
+ {const cn={all:items.length,yes:ny,no:items.length-ny},lb={all:"All",yes:"Received",no:"Not received"};
   [...$("ofsel").options].forEach(o=>{o.textContent=lb[o.value]+" ("+cn[o.value]+")"});$("ofsel").value=ofil;$("ofsel").classList.toggle("on",ofil!=="all");}
  {const y0=Date.parse(todayKey()+"T00:00:00Z");yc=countBy(weekMsgs.filter(m=>{const t=new Date(m.time).getTime();return t>=y0-864e5&&t<y0}))}
  const gs=grp(list0,n=>n._c,n=>rname(n,mr));
@@ -1638,10 +1639,8 @@ async function cliSearch(cli){
  }finally{cmbusy=false;cmBtn()}
 }
 function cmGo(){
- const c=$("cmq").value.trim(),a=amOn?$("amq").value.trim():"";
- if(!c&&!a){(amOn&&!$("amq").hidden&&document.activeElement===$("amq")?$("amq"):$("cmq")).focus();return}
- if(c&&!a){$("amlist").innerHTML="";$("amerr").innerHTML="";$("amprog").textContent="";amres=[]}
- if(a&&!c){$("cmlist").innerHTML="";$("cmerr").innerHTML="";$("cmprog").textContent="";cmres=[]}
+ const v=$("app").dataset.osub,c=v==="cli"?$("cmq").value.trim():"",a=v==="range"&&amOn?$("amq").value.trim():"";
+ if(!c&&!a){$(v==="range"?"amq":"cmq").focus();return}
  if(c)cliSearch(c);
  if(a)amGo();
 }
@@ -1653,10 +1652,19 @@ function cmReset(){
  cmseq++;amseq++;cmres=[];amres=[];
  $("cmprog").textContent="";$("cmerr").innerHTML="";$("cmlist").innerHTML="";
  $("amprog").textContent="";$("amerr").innerHTML="";$("amlist").innerHTML="";
- $("cmq").focus();
+ $($("app").dataset.osub==="range"?"amq":"cmq").focus();
 }
-$("cliBtn").onclick=cmOpen;
 $("cmx").onclick=cmClose;
+$("cReq").appendChild(document.querySelector("#cm .cmbar2"));
+for(const id of ["cmprog","cmerr","cmlist","amprog","amerr","amlist"])$("olist").appendChild($(id));
+function oshow(v){
+ $("app").dataset.osub=v;
+ document.querySelectorAll("#osub button").forEach(b=>b.classList.toggle("on",b.dataset.o===v));
+ $("body").scrollTop=0;
+}
+oshow("num");
+$("osub").onclick=e=>{const b=e.target.closest("button");if(b){oshow(b.dataset.o);amInit()}};
+document.querySelector(".tabs").addEventListener("click",e=>{if(e.target.closest('[data-t="req"]'))amInit()});
 $("cm").addEventListener("click",e=>{if(e.target===$("cm"))cmClose()});
 $("cmgo").onclick=cmGo;
 $("cmrl").onclick=cmReset;
@@ -1669,6 +1677,8 @@ async function amInit(){
   amOn=!!j.enabled;
  }catch(e){return}
  $("amq").hidden=!amOn;
+ document.querySelector('#osub [data-o="range"]').hidden=!amOn;
+ if(!amOn&&$("app").dataset.osub==="range")oshow("num");
 }
 function amShow(rows){
  amres=rows;
@@ -1698,7 +1708,7 @@ async function cpanelAdd(btn,range){
   const rows=j.rows||[],k=rkey(range);
   const hit=rows.find(r=>rkey(r.name)===k)||rows.find(r=>rkey(r.prefix)===k)||(rows.length===1?rows[0]:null);
   if(hit){amres=[hit];amOpen(0)}
-  else if(rows.length){amShow(rows);$("amerr").innerHTML="";$("amprog").textContent=rows.length+" ranges found \u2014 pick the exact one"}
+  else if(rows.length){oshow("range");amShow(rows);$("amerr").innerHTML="";$("amprog").textContent=rows.length+" ranges found \u2014 pick the exact one"}
   else $("cmerr").innerHTML='<div class="err">'+esc("Range not found in the panel: "+range)+'</div>';
  }catch(e){$("cmerr").innerHTML='<div class="err">'+esc(e.message)+'</div>'}
  finally{apbusy=false;btn.disabled=false;btn.textContent=o}
@@ -1744,8 +1754,8 @@ $("cmlist").addEventListener("click",async e=>{
  if(cc){const ok=await copyText(cc.dataset.ccopy);const o=cc.textContent;cc.textContent=ok?"Copied":"Failed";setTimeout(()=>cc.textContent=o,1200);return}
  const cp=e.target.closest("[data-cpanel]");
  if(cp){cpanelAdd(cp,cp.dataset.cpanel);return}
- const cr=e.target.closest("[data-creq]");
- if(cr){const x=rr.find(r=>String(r.id)===cr.dataset.creq);if(!x)return;cmClose();document.querySelector('.tabs button[data-t="req"]').click();qopen(x)}
+ const cr=e.target.closest("[data-creq]");if(cr)oshow("num");
+ if(cr){const x=rr.find(r=>String(r.id)===cr.dataset.creq);if(!x)return;document.querySelector('.tabs button[data-t="req"]').click();qopen(x)}
 });
 function rdoSearch(){rterm=$("rq").value.trim().toLowerCase();rrender()}
 $("rsearch").onclick=rdoSearch;
@@ -1905,7 +1915,7 @@ function rclr(x){
 })();
 
 let autoTimer=null,ticking=false,autoSec=0,autoNext=0;
-function cdPaint(){const b=$("nclear");if(!autoSec){delete b.dataset.c;return}b.dataset.c=Math.min(autoSec,Math.max(0,Math.ceil((autoNext-Date.now())/1000)))}
+function cdPaint(){const b=$("cd");b.style.visibility=autoSec?"visible":"hidden";if(autoSec)b.textContent=Math.min(autoSec,Math.max(0,Math.ceil((autoNext-Date.now())/1000)))}
 setInterval(cdPaint,500);
 function setAuto(sec){
  clearInterval(autoTimer);autoTimer=null;
@@ -2446,12 +2456,6 @@ boxes.forEach(b=>b.onchange=async()=>{
  try{apply((await acall({action:"features",features:next})).features);$("featMsg").textContent="Saved"}
  catch(e){apply(F);$("featMsg").textContent="Save failed"}
 });
-/* re-check permission each time the popup opens; hide it if this user has nothing to use */
-$("cliBtn").addEventListener("click",async()=>{
- await load();await amInit();
- if(!F.cli&&!amOn){cmClose();toast("This feature is off.",false)}
- else if(!F.cli)$("amq").hidden=false;
-});
 load();setInterval(()=>{if(!document.hidden)load()},30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 })();
@@ -2478,38 +2482,44 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 #cNum .nbar .sbx input#nq{height:30px!important;font-size:12px!important}
 #cNum .nbar #cliBtn,#cNum .nbar #nclear{height:30px!important;border-radius:9px}
 #cNum .nbar #nclear{width:30px!important;min-width:30px!important}
-#nlist .grp{margin-bottom:5px!important;border-radius:12px!important}
-#nlist .grp>summary{padding:4px 10px!important;min-height:0!important;font-size:13px!important}
 #nlist .rg>summary{padding:4px 8px 4px 12px!important;min-height:0!important;font-size:12px!important;flex-wrap:nowrap!important;gap:5px}
 #nlist .rg>summary .rtl{display:flex!important;gap:5px;flex:1 1 0;min-width:0;white-space:nowrap}
 #nlist .rg>summary .rcc{flex:none;font-style:normal;font-weight:900;color:var(--accent);opacity:1}
 #nlist .rg>summary .rnm{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #nlist .rg>summary .rt,#nlist .rg>summary .cnt,#nlist .rg>summary .rclr{flex:none}
-#nlist .grp .nrow{padding-top:2px!important;padding-bottom:2px!important;min-height:28px!important}
-#nlist .grp .nrow .acts button{padding-top:2px!important;padding-bottom:2px!important}
 #cNum #nstats .s-today{display:flex!important;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px}
 #cNum #nstats .s-today span{font-size:11px!important;font-weight:700}
 #cNum #nstats .s-today b{font-size:28px!important;margin:0}
 #cNum #nstats .s-today em{font-size:11px!important;margin:0}
-#cNum .nbar #ofsel{flex:none;width:112px;height:30px;margin:0;padding:0 4px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:11px;font-weight:700}
-#cNum .nbar #ofsel.on{background:var(--accent);border-color:var(--accent);color:#fff}
 #cNum .nbar #cliBtn{padding:0 7px!important;font-size:11px!important}
 #cNum .nbar{gap:4px!important}
-#nlist .grp>summary .hopt b{padding-top:1px!important;padding-bottom:1px!important;min-height:0!important;height:22px!important;line-height:20px!important}
-#nlist .grp>summary .cnt{padding-top:0!important;padding-bottom:0!important}
-#nlist .rg .nrow{min-height:0!important}
-#nlist .grp .nrow .acts button,#nlist .grp .nrow .acts .tdy,#nlist .grp .nrow .acts .ydy{height:22px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;line-height:20px}
-#nlist .grp .nrow .acts .star{width:22px!important;min-width:22px!important}
 #cNum #nprog:empty{display:none}
 #cNum .nbar #nclear{position:relative}
-#cNum .nbar #nclear svg{width:23px;height:23px;stroke-width:1.8}
-#cNum .nbar #nclear[data-c]::after{content:attr(data-c);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;pointer-events:none}
-/* country and range rows: a little taller */
-#nlist .grp>summary{padding:8px 10px!important;font-size:14.5px!important}
 #nlist .rg>summary{padding:8px 8px 8px 12px!important;font-size:13px!important}
 /* open country header stays put while its numbers scroll */
 #nlist .grp{overflow:visible!important;overflow:clip!important}
 #nlist .grp[open]>summary{position:sticky;top:-2px;z-index:20;background:var(--opq)!important;border-bottom:1px solid var(--line)}
+/* Numbers bar */
+#cNum .nbar .sbx{flex:1 1 0!important}
+#cNum .nbar .nright{flex:1 1 0;min-width:0;display:flex;justify-content:flex-end;gap:4px}
+#cNum #cd{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--accent);color:var(--accent);font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+#cNum .nbar #ofsel{flex:0 1 auto;min-width:0;width:74px;height:30px;margin:0;padding:0 4px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:10.5px;font-weight:700}
+#cNum .nbar #ofsel.on{width:112px;background:var(--accent);border-color:var(--accent);color:#fff}
+/* star / cloud: same size, centred */
+#cNum .nhead .nbpanel .nbx :is(#starF,#starSync){display:inline-flex!important;align-items:center;justify-content:center;line-height:1!important;font-size:19px!important}
+/* number rows: one size everywhere */
+#nlist .grp .nrow{min-height:38px!important}
+#nlist .grp .nrow>b{font-size:13.5px!important;letter-spacing:0!important;font-variant-numeric:tabular-nums}
+/* Others tab */
+.osub{display:flex;gap:3px;padding:3px;margin-bottom:8px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.osub button{flex:1 1 auto;min-width:0;height:30px;margin:0;padding:0 4px;border:0;border-radius:999px;background:transparent;box-shadow:none;color:var(--text);font-size:11.5px;font-weight:700;white-space:nowrap}
+.osub button.on{background:var(--accent);color:#fff}
+.osub button[hidden]{display:none}
+#app:not([data-osub="num"]) :is(#cReq .rbar,#rprog,#rerr,#rlist){display:none!important}
+#app[data-osub="num"] :is(#cReq .cmbar2,#olist),#app:not([data-tab="req"]) #olist{display:none!important}
+#app[data-osub="range"] :is(#cmq,#cmprog,#cmerr,#cmlist),#app[data-osub="cli"] :is(#amq,#amprog,#amerr,#amlist){display:none!important}
+html.f-nocli #osub [data-o="cli"]{display:none}
+#cReq .cmbar2 :is(#cmq,#amq){background:var(--card)!important;border:1px solid var(--line)!important;color:var(--text)}
 </style>
 </body>
 </html>
