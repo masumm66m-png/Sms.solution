@@ -878,6 +878,7 @@ input,select,textarea,button{touch-action:manipulation}
 <div class="nhead"><div class="stats" id="nstats"></div>
 <div class="panel nbpanel"><div class="nbtns nbx"><button class="ghost nb" id="starF" title="Starred only" aria-label="Starred only">&#9733;</button><button class="ghost nb tg on" id="optPlus" aria-pressed="true" title="Show plus sign">+</button><button class="ghost nb tg on" id="optCC" aria-pressed="true" title="Show country code">CC</button><button class="ghost nb" id="starSync" title="Sync stars, notes, password note and copied marks to the cloud" aria-label="Sync to cloud">&#9729;</button><button class="ghost nb" id="loadNum" title="Reload" aria-label="Reload">&#8635;</button></div></div></div>
 <div class="bar nbar"><div class="sbx"><svg class="sic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="nq" type="search" placeholder="Search number, country, note…"><button type="button" id="nx" aria-label="Clear search">&#10005;</button></div><button class="ghost nb" id="cliBtn" title="CLI/Range" aria-label="CLI/Range">CLI/Range</button><button class="ghost nb" id="nclear" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div>
+<div class="ofbar" id="ofbar"><button type="button" data-of="all">All</button><button type="button" data-of="yes">OTP received</button><button type="button" data-of="no">Not received</button></div><button type="button" id="copyAll">Copy all numbers</button>
 <div class="prog" id="nprog"></div><div id="nerr"></div>
 </div>
 <div id="cReq" hidden>
@@ -1381,6 +1382,13 @@ async function loadMemo(){
   const j=await r.json();RMEMO=j.memo||{};nrender();
  }catch(e){}
 }
+let ofil="all",shownNums=[];
+/* range title: country code shown once, in bold theme colour */
+const rtitle=(rn,c)=>{
+ if(!c)return `<span class="rnm">${esc(rn)}</span>`;
+ const name=String(rn).replace(new RegExp("^\\s*\\+?"+c+"[\\s_:|-]*|(^|[\\s_(\\[-])\\+?"+c+"(?=$|[\\s_)\\]-])","g"),"$1").replace(/\(\s*\)|\[\s*\]/g,"").trim();
+ return `<i class="rcc">+${esc(c)}</i><span class="rnm">${esc(name)}</span>`;
+};
 function nrender(){
  const mr={};for(const m of weekMsgs)mr[m.number]=m.range;
  NLIM={};{const lc={};for(const n of nums){const rn=rname(n,mr);if(!(rn in lc))lc[rn]=memoFor(rn);if(lc[rn])NLIM[n.number]=lc[rn]}}
@@ -1388,19 +1396,32 @@ function nrender(){
  const items=(q||starOnly?nums.filter(n=>(!starOnly||stars[n.number])&&(!q||(n.number+" "+rname(n,mr)+" "+(n.plan||"")+" "+n._c.name+" +"+n._c.code+" "+(stars[n.number]?stars[n.number].n:"")).toLowerCase().includes(q))):nums);
  starCnt();
  const tc=countBy(todayMsgs),rc=countBy(all);
+ const got=n=>!!tc[n.number],ny=items.filter(got).length;
+ const list0=ofil==="all"?items:items.filter(n=>got(n)===(ofil==="yes"));
+ shownNums=list0.map(n=>n.number);
+ {const cn={all:items.length,yes:ny,no:items.length-ny},lb={all:"All",yes:"OTP received",no:"Not received"};
+  document.querySelectorAll("#ofbar button").forEach(b=>{const k=b.dataset.of;b.textContent=lb[k]+" ("+cn[k]+")";b.classList.toggle("on",k===ofil)});
+  $("copyAll").textContent="Copy all numbers ("+shownNums.length+")";}
  {const y0=Date.parse(todayKey()+"T00:00:00Z");yc=countBy(weekMsgs.filter(m=>{const t=new Date(m.time).getTime();return t>=y0-864e5&&t<y0}))}
- const gs=grp(items,n=>n._c,n=>rname(n,mr));
+ const gs=grp(list0,n=>n._c,n=>rname(n,mr));
  $("nlist").innerHTML=gs.length?gs.map(g=>{
   const gk="n|"+g.code,total=[...g.ranges.values()].reduce((t,a)=>t+a.length,0);
   return head(g,gk,total,qo)+[...g.ranges.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([rn,list])=>{
    const rk=gk+"|"+rn,lim=rshown[rk]||100;RN[rk]=list.map(n=>n.number);
-   return `<details class="rg" data-k="${esc(rk)}"${qo||openG.has(rk)?" open":""}><summary><span>${g.code?`<i class="rcc">+${esc(g.code)}</i> `:""}${esc(rn)}</span>${rateTag(list)}<span class="cnt">${list.length}</span><button class="ghost rclr" data-rclr="1" title="Reset copy counts in this range" aria-label="Reset copy counts in this range"${list.some(n=>cstate[n.number])?"":" hidden"}>&#10005;</button></summary>`
+   return `<details class="rg" data-k="${esc(rk)}"${qo||openG.has(rk)?" open":""}><summary><span class="rtl">${rtitle(rn,g.code)}</span>${rateTag(list)}<span class="cnt">${list.length}</span><button class="ghost rclr" data-rclr="1" title="Reset copy counts in this range" aria-label="Reset copy counts in this range"${list.some(n=>cstate[n.number])?"":" hidden"}>&#10005;</button></summary>`
     +dayRows(list.slice().sort((a,b)=>(ASG[b.number]||0)-(ASG[a.number]||0)),lim,list,nrow,tc,rc)
     +(list.length>lim?`<button class="ghost more" data-more="${esc(rk)}">Show more (${list.length-lim} left)</button>`:"")+`</details>`;
   }).join("")+`</details>`;
- }).join(""):'<div class="empty">'+(starOnly?"No starred numbers yet. Tap \u2606 on a number.":"No numbers to show.")+'</div>';
+ }).join(""):'<div class="empty">'+(starOnly?"No starred numbers yet. Tap \u2606 on a number.":(ofil!=="all"&&items.length?"No numbers match this filter.":"No numbers to show."))+'</div>';
 }
 
+$("ofbar").onclick=e=>{const b=e.target.closest("button");if(b){ofil=b.dataset.of;nrender()}};
+$("copyAll").onclick=async()=>{
+ if(!shownNums.length)return;
+ const ok=await copyText(shownNums.map(n=>{const cc=ccOf(n).code;return(!cc||optCC)?(optPlus?"+":"")+n:n.slice(cc.length)}).join("\n"));
+ $("copyAll").textContent=ok?"Copied "+shownNums.length+" numbers":"Copy failed";
+ setTimeout(nrender,1200);
+};
 function dayRows(sorted,lim,full,nrow,tc,rc){
  // a batch = numbers assigned together (timestamps within 10s); every batch gets its own divider
  const bt=[];let prev=null;
@@ -2448,5 +2469,33 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 #who .av{width:18px;height:18px;border-radius:50%;object-fit:cover;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-style:normal;background:var(--accent2)}
 </style>
 <script src="/mail.js"></script>
+<style>
+/* compact Numbers section */
+#cNum .stat{padding:2px 6px!important;border-radius:10px!important}
+#cNum #nstats .s-today b{font-size:21px!important;line-height:1.1}
+#cNum #nstats .s-num b{font-size:14px!important}
+#cNum .stat span,#cNum .stat em{font-size:9.5px!important;line-height:1.2}
+#cNum .nhead .nbpanel{padding:3px!important}
+#cNum .nhead .nbpanel .nbx{gap:3px!important}
+#cNum .nhead .nbpanel .nbx .nb{min-height:22px!important;font-size:15px!important;border-radius:8px}
+#cNum .nbar{margin-bottom:4px!important}
+#cNum .nbar .sbx input#nq{height:30px!important;font-size:12px!important}
+#cNum .nbar #cliBtn,#cNum .nbar #nclear{height:30px!important;border-radius:9px}
+#cNum .nbar #nclear{width:30px!important;min-width:30px!important}
+#cNum .ofbar{display:flex;gap:4px;margin-bottom:4px}
+#cNum .ofbar button,#cNum #copyAll{height:28px;margin:0;padding:0 4px;border-radius:9px;font-size:11.5px;font-weight:700;white-space:nowrap;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--text)}
+#cNum .ofbar button{flex:1;min-width:0}
+#cNum .ofbar button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#cNum #copyAll{width:100%;color:var(--accent);margin-bottom:6px}
+#cNum .grp{margin-bottom:5px!important;border-radius:12px!important}
+#cNum .grp>summary{padding:4px 10px!important;min-height:0!important;font-size:13px!important}
+#cNum .rg>summary{padding:4px 8px 4px 12px!important;min-height:0!important;font-size:12px!important;flex-wrap:nowrap!important;gap:5px}
+#cNum .rg>summary .rtl{display:flex!important;gap:5px;flex:1 1 0;min-width:0;white-space:nowrap}
+#cNum .rg>summary .rcc{flex:none;font-style:normal;font-weight:900;color:var(--accent);opacity:1}
+#cNum .rg>summary .rnm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#cNum .rg>summary .rt,#cNum .rg>summary .cnt,#cNum .rg>summary .rclr{flex:none}
+#cNum .grp .nrow{padding-top:2px!important;padding-bottom:2px!important;min-height:28px!important}
+#cNum .grp .nrow .acts button{padding-top:2px!important;padding-bottom:2px!important}
+</style>
 </body>
 </html>
