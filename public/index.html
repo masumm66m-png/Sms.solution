@@ -2502,9 +2502,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 /* Numbers bar */
 #cNum .nbar .sbx{flex:1 1 0!important}
 #cNum .nbar .nright{flex:1 1 0;min-width:0;display:flex;justify-content:flex-end;gap:4px}
-#cNum #cd{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--accent);color:var(--accent);font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+#cNum #cd{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:0;background:linear-gradient(135deg,var(--accent),var(--accent2b,var(--accent)));color:#fff;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
 #cNum .nbar #ofsel{flex:0 1 auto;min-width:0;width:74px;height:30px;margin:0;padding:0 4px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:10.5px;font-weight:700}
-#cNum .nbar #ofsel.on{width:112px;background:var(--accent);border-color:var(--accent);color:#fff}
 /* star / cloud: same size, centred */
 #cNum .nhead .nbpanel .nbx :is(#starF,#starSync){display:inline-flex!important;align-items:center;justify-content:center;line-height:1!important;font-size:19px!important}
 /* number rows: one size everywhere */
@@ -2520,6 +2519,10 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 #app[data-osub="range"] :is(#cmq,#cmprog,#cmerr,#cmlist),#app[data-osub="cli"] :is(#amq,#amprog,#amerr,#amlist){display:none!important}
 html.f-nocli #osub [data-o="cli"]{display:none}
 #cReq .cmbar2 :is(#cmq,#amq){background:var(--card)!important;border:1px solid var(--line)!important;color:var(--text)}
+/* filter fills the gap, same look for every choice */
+#cNum .nbar #ofsel{flex:1 1 0!important;width:100%!important}
+/* green "Copied" must not change the box size (the global .ok style adds spacing) */
+#cNum #nstats .s-pw,#cNum #nstats .s-pw.ok,#cNum #nstats .s-pw.bad{margin:0!important;padding:2px 6px!important;font-size:12px!important}
 </style>
 </body>
 </html>
