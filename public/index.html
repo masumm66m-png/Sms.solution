@@ -878,7 +878,7 @@ input,select,textarea,button{touch-action:manipulation}
 <div class="nhead"><div class="stats" id="nstats"></div>
 <div class="panel nbpanel"><div class="nbtns nbx"><button class="ghost nb" id="starF" title="Starred only" aria-label="Starred only">&#9733;</button><button class="ghost nb tg on" id="optPlus" aria-pressed="true" title="Show plus sign">+</button><button class="ghost nb tg on" id="optCC" aria-pressed="true" title="Show country code">CC</button><button class="ghost nb" id="starSync" title="Sync stars, notes, password note and copied marks to the cloud" aria-label="Sync to cloud">&#9729;</button><button class="ghost nb" id="loadNum" title="Reload" aria-label="Reload">&#8635;</button></div></div></div>
 <div class="bar nbar"><div class="sbx"><svg class="sic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="nq" type="search" placeholder="Search number, country, note…"><button type="button" id="nx" aria-label="Clear search">&#10005;</button></div><select id="ofsel" aria-label="OTP filter"><option value="all">All</option><option value="yes">OTP received</option><option value="no">Not received</option></select><button class="ghost nb" id="cliBtn" title="CLI/Range" aria-label="CLI/Range">CLI/Range</button><button class="ghost nb" id="nclear" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div>
-<button type="button" id="copyAll">Copy all numbers</button>
+
 <div class="prog" id="nprog"></div><div id="nerr"></div>
 </div>
 <div id="cReq" hidden>
@@ -1382,7 +1382,7 @@ async function loadMemo(){
   const j=await r.json();RMEMO=j.memo||{};nrender();
  }catch(e){}
 }
-let ofil="all",shownNums=[];
+let ofil="all";
 /* range title: country code shown once, in bold theme colour */
 const rtitle=(rn,c)=>{
  if(!c)return `<span class="rnm">${esc(rn)}</span>`;
@@ -1398,10 +1398,8 @@ function nrender(){
  const tc=countBy(todayMsgs),rc=countBy(all);
  const got=n=>!!tc[n.number],ny=items.filter(got).length;
  const list0=ofil==="all"?items:items.filter(n=>got(n)===(ofil==="yes"));
- shownNums=list0.map(n=>n.number);
  {const cn={all:items.length,yes:ny,no:items.length-ny},lb={all:"All",yes:"OTP received",no:"Not received"};
-  [...$("ofsel").options].forEach(o=>{o.textContent=lb[o.value]+" ("+cn[o.value]+")"});$("ofsel").value=ofil;$("ofsel").classList.toggle("on",ofil!=="all");
-  $("copyAll").textContent="Copy all numbers ("+shownNums.length+")";}
+  [...$("ofsel").options].forEach(o=>{o.textContent=lb[o.value]+" ("+cn[o.value]+")"});$("ofsel").value=ofil;$("ofsel").classList.toggle("on",ofil!=="all");}
  {const y0=Date.parse(todayKey()+"T00:00:00Z");yc=countBy(weekMsgs.filter(m=>{const t=new Date(m.time).getTime();return t>=y0-864e5&&t<y0}))}
  const gs=grp(list0,n=>n._c,n=>rname(n,mr));
  $("nlist").innerHTML=gs.length?gs.map(g=>{
@@ -1416,12 +1414,6 @@ function nrender(){
 }
 
 $("ofsel").onchange=e=>{ofil=e.target.value;nrender()};
-$("copyAll").onclick=async()=>{
- if(!shownNums.length)return;
- const ok=await copyText(shownNums.map(n=>{const cc=ccOf(n).code;return(!cc||optCC)?(optPlus?"+":"")+n:n.slice(cc.length)}).join("\n"));
- $("copyAll").textContent=ok?"Copied "+shownNums.length+" numbers":"Copy failed";
- setTimeout(nrender,1200);
-};
 function dayRows(sorted,lim,full,nrow,tc,rc){
  // a batch = numbers assigned together (timestamps within 10s); every batch gets its own divider
  const bt=[];let prev=null;
@@ -1470,7 +1462,7 @@ async function loadNums(){
   }
   await rp;
   nums=acc;numsSave();
-  $("nprog").textContent="Done. "+nums.length+" numbers.";
+  $("nprog").textContent="";
   nstats();nrender();
   loadAsg();loadMemo();
  }catch(e){fail(e,"nprog","nerr")}finally{busy(false)}
@@ -1912,11 +1904,15 @@ function rclr(x){
  document.addEventListener("touchcancel",()=>{if(on){on=false;hide()}},{passive:true});
 })();
 
-let autoTimer=null,ticking=false;
+let autoTimer=null,ticking=false,autoSec=0,autoNext=0;
+function cdPaint(){const b=$("nclear");if(!autoSec){delete b.dataset.c;return}b.dataset.c=Math.min(autoSec,Math.max(0,Math.ceil((autoNext-Date.now())/1000)))}
+setInterval(cdPaint,500);
 function setAuto(sec){
  clearInterval(autoTimer);autoTimer=null;
  document.querySelectorAll("#auto button").forEach(b=>b.classList.toggle("on",+b.dataset.s===sec));
- if(sec)autoTimer=setInterval(tick,sec*1000);
+ autoSec=sec;autoNext=Date.now()+sec*1000;
+ if(sec)autoTimer=setInterval(()=>{autoNext=Date.now()+autoSec*1000;tick()},sec*1000);
+ cdPaint();
 }
 const keyOf=m=>m.time+"|"+m.number+"|"+m.content;
 const byTime=(a,b)=>new Date(b.time)-new Date(a.time);
@@ -2482,7 +2478,6 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 #cNum .nbar .sbx input#nq{height:30px!important;font-size:12px!important}
 #cNum .nbar #cliBtn,#cNum .nbar #nclear{height:30px!important;border-radius:9px}
 #cNum .nbar #nclear{width:30px!important;min-width:30px!important}
-#cNum #copyAll{width:100%;color:var(--accent);margin-bottom:6px}
 #nlist .grp{margin-bottom:5px!important;border-radius:12px!important}
 #nlist .grp>summary{padding:4px 10px!important;min-height:0!important;font-size:13px!important}
 #nlist .rg>summary{padding:4px 8px 4px 12px!important;min-height:0!important;font-size:12px!important;flex-wrap:nowrap!important;gap:5px}
@@ -2492,7 +2487,6 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 #nlist .rg>summary .rt,#nlist .rg>summary .cnt,#nlist .rg>summary .rclr{flex:none}
 #nlist .grp .nrow{padding-top:2px!important;padding-bottom:2px!important;min-height:28px!important}
 #nlist .grp .nrow .acts button{padding-top:2px!important;padding-bottom:2px!important}
-#cNum #copyAll{height:26px;font-size:11px;background:var(--card)!important;color:var(--accent)!important}
 #cNum #nstats .s-today{display:flex!important;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px}
 #cNum #nstats .s-today span{font-size:11px!important;font-weight:700}
 #cNum #nstats .s-today b{font-size:28px!important;margin:0}
@@ -2506,6 +2500,16 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 #nlist .rg .nrow{min-height:0!important}
 #nlist .grp .nrow .acts button,#nlist .grp .nrow .acts .tdy,#nlist .grp .nrow .acts .ydy{height:22px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;line-height:20px}
 #nlist .grp .nrow .acts .star{width:22px!important;min-width:22px!important}
+#cNum #nprog:empty{display:none}
+#cNum .nbar #nclear{position:relative}
+#cNum .nbar #nclear svg{width:23px;height:23px;stroke-width:1.8}
+#cNum .nbar #nclear[data-c]::after{content:attr(data-c);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;pointer-events:none}
+/* country and range rows: a little taller */
+#nlist .grp>summary{padding:8px 10px!important;font-size:14.5px!important}
+#nlist .rg>summary{padding:8px 8px 8px 12px!important;font-size:13px!important}
+/* open country header stays put while its numbers scroll */
+#nlist .grp{overflow:visible!important;overflow:clip!important}
+#nlist .grp[open]>summary{position:sticky;top:-2px;z-index:20;background:var(--opq)!important;border-bottom:1px solid var(--line)}
 </style>
 </body>
 </html>
