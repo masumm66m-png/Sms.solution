@@ -877,7 +877,7 @@ input,select,textarea,button{touch-action:manipulation}
 <div id="cNum" hidden>
 <div class="nhead"><div class="stats" id="nstats"></div>
 <div class="panel nbpanel"><div class="nbtns nbx"><button class="ghost nb" id="starF" title="Starred only" aria-label="Starred only">&#9733;</button><button class="ghost nb tg on" id="optPlus" aria-pressed="true" title="Show plus sign">+</button><button class="ghost nb tg on" id="optCC" aria-pressed="true" title="Show country code">CC</button><button class="ghost nb" id="starSync" title="Sync stars, notes, password note and copied marks to the cloud" aria-label="Sync to cloud"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M7 19a5 5 0 0 1-.6-10A6 6 0 0 1 18 10.3 4.4 4.4 0 0 1 17.5 19z"/></svg></button><button class="ghost nb" id="loadNum" title="Reload" aria-label="Reload">&#8635;</button></div></div></div>
-<div class="bar nbar"><div class="sbx"><svg class="sic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="nq" type="search" placeholder="Search number, country, note…"><button type="button" id="nx" aria-label="Clear search">&#10005;</button></div><span id="cd" title="Auto refresh in"></span><div class="nright"><select id="ofsel" aria-label="OTP filter"><option value="all">All</option><option value="yes">OTP received</option><option value="no">Not received</option></select><button class="ghost nb" id="nclear" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div></div>
+<div class="bar nbar"><div class="sbx"><svg class="sic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="nq" type="search" placeholder="Search number, country, note…"><button type="button" id="nx" aria-label="Clear search">&#10005;</button></div><button type="button" id="cd" title="Auto refresh: tap to change (Off, 5s, 10s)" aria-label="Auto refresh mode"></button><div class="nright"><select id="ofsel" aria-label="OTP filter"><option value="all">All</option><option value="yes">OTP received</option><option value="no">Not received</option></select><button class="ghost nb" id="nclear" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div></div>
 
 <div class="prog" id="nprog"></div><div id="nerr"></div>
 </div>
@@ -1922,8 +1922,9 @@ function rclr(x){
 })();
 
 let autoTimer=null,ticking=false,autoSec=0,autoNext=0;
-function cdPaint(){const b=$("cd");b.style.visibility=autoSec?"visible":"hidden";if(autoSec)b.textContent=Math.min(autoSec,Math.max(0,Math.ceil((autoNext-Date.now())/1000)))}
+function cdPaint(){const b=$("cd");b.classList.toggle("off",!autoSec);b.textContent=!autoSec?"Off":Math.min(autoSec,Math.max(0,Math.ceil((autoNext-Date.now())/1000)))}
 setInterval(cdPaint,500);
+$("cd").onclick=()=>setAuto(autoSec===0?5:autoSec===5?10:0);
 function setAuto(sec){
  clearInterval(autoTimer);autoTimer=null;
  document.querySelectorAll("#auto button").forEach(b=>b.classList.toggle("on",+b.dataset.s===sec));
@@ -2542,6 +2543,12 @@ html.f-nocli #osub [data-o="cli"]{display:none}
 #nlist .cnm.mq>span{animation:rnmMove var(--mt) ease-in-out infinite alternate}
 #nlist details[open]>summary .hopt{gap:5px!important;margin-right:4px!important}
 #nlist .grp>summary .hopt b{min-width:36px!important;padding-left:6px!important;padding-right:6px!important}
+/* star + cloud holder: same corners as the other boxes */
+#cNum .nhead .nbpanel{border-radius:10px!important}
+#cNum .nhead .nbpanel .nbx :is(#starF,#starSync){border-radius:8px!important}
+/* auto-refresh: glass button */
+#cNum .nbar #cd{padding:0;margin:0;cursor:pointer;color:var(--text);border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 55%,transparent),color-mix(in srgb,var(--accent) 18%,transparent))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 10px color-mix(in srgb,var(--accent) 30%,transparent);-webkit-backdrop-filter:blur(12px) saturate(170%);backdrop-filter:blur(12px) saturate(170%)}
+#cNum .nbar #cd.off{font-size:10.5px;border-color:var(--line);background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.04))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
 </style>
 </body>
 </html>
