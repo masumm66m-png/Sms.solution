@@ -1264,7 +1264,8 @@ function grp(items,getC,getR){
  }
  return[...m.values()].sort((a,b)=>(a.code?0:1)-(b.code?0:1)||a.name.localeCompare(b.name));
 }
-const head=(g,k,n,q)=>`<details class="grp" data-k="${esc(k)}"${q||openG.has(k)?" open":""}><summary><span>${esc(g.name)}${g.code?` <small>+${g.code}</small>`:""}</span><span class="hopt"><b data-o="optPlus" class="${optPlus?"on":""}">+</b><b data-o="optCC" class="${optCC?"on":""}">CC</b></span><span class="cnt">${n}</span></summary>`;
+const HCP='<b class="hcp" role="button" tabindex="0" title="Copy these numbers" aria-label="Copy these numbers"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg></b>',GN={};
+const head=(g,k,n,q)=>`<details class="grp" data-k="${esc(k)}"${q||openG.has(k)?" open":""}><summary><span class="rnm cnm"><span>${esc(g.name)}${g.code?` <small>+${g.code}</small>`:""}</span></span><span class="hopt">${String(k).startsWith("n|")?HCP:""}<b data-o="optPlus" class="${optPlus?"on":""}">+</b><b data-o="optCC" class="${optCC?"on":""}">CC</b></span><span class="cnt">${n}</span></summary>`;
 function nstats(){
  const mr={};for(const m of weekMsgs)mr[m.number]=m.range;
  const cs=new Set(nums.map(n=>n._c.code)).size,rs=new Set(nums.map(n=>rname(n,mr))).size;
@@ -1310,7 +1311,10 @@ function starCnt(){const c=nums.filter(n=>stars[n.number]).length;$("starF").tex
 const optSet=()=>{$("optPlus").classList.toggle("on",optPlus);$("optPlus").setAttribute("aria-pressed",optPlus);$("optCC").classList.toggle("on",optCC);$("optCC").setAttribute("aria-pressed",optCC)};optSet();
 $("nclear").onclick=()=>{setAuto(autoSec);run(true);$("loadNum").click()};
 $("nx").onclick=()=>{$("nq").value="";nrender()};
-$("nlist").addEventListener("click",e=>{const o=e.target.closest(".hopt b");if(o){e.preventDefault();e.stopPropagation();$(o.dataset.o).click()}},true);
+$("nlist").addEventListener("click",e=>{const o=e.target.closest(".hopt b");if(!o)return;e.preventDefault();e.stopPropagation();
+ if(!o.classList.contains("hcp")){$(o.dataset.o).click();return}
+ const list=GN[o.closest("details.grp").dataset.k]||[];
+ copyText(list.map(n=>{const cc=ccOf(n).code;return(!cc||optCC)?(optPlus?"+":"")+n:n.slice(cc.length)}).join("\n")).then(ok=>{o.classList.add(ok?"done":"fail");setTimeout(()=>o.classList.remove("done","fail"),1200);toast(ok?"Copied "+list.length+" numbers":"Copy failed",ok)})},true);
 $("optPlus").onclick=()=>{optPlus=!optPlus;localStorage.setItem("msp_optplus",optPlus?"1":"0");optSet();nrender()};
 $("optCC").onclick=()=>{optCC=!optCC;localStorage.setItem("msp_optcc",optCC?"1":"0");optSet();nrender()};
 $("starSync").onclick=async()=>{
@@ -1386,9 +1390,9 @@ async function loadMemo(){
 let ofil="all";
 /* range title: country code shown once, in bold theme colour */
 const rtitle=(rn,c)=>{
- if(!c)return `<span class="rnm">${esc(rn)}</span>`;
+ if(!c)return `<span class="rnm"><span>${esc(rn)}</span></span>`;
  const name=String(rn).replace(new RegExp("^\\s*\\+?"+c+"[\\s_:|-]*|(^|[\\s_(\\[-])\\+?"+c+"(?=$|[\\s_)\\]-])","g"),"$1").replace(/\(\s*\)|\[\s*\]/g,"").trim();
- return `<i class="rcc">+${esc(c)}</i><span class="rnm">${esc(name)}</span>`;
+ return `<i class="rcc">+${esc(c)}</i><span class="rnm"><span>${esc(name)}</span></span>`;
 };
 function nrender(){
  const mr={};for(const m of weekMsgs)mr[m.number]=m.range;
@@ -1405,6 +1409,7 @@ function nrender(){
  const gs=grp(list0,n=>n._c,n=>rname(n,mr));
  $("nlist").innerHTML=gs.length?gs.map(g=>{
   const gk="n|"+g.code,total=[...g.ranges.values()].reduce((t,a)=>t+a.length,0);
+  GN[gk]=[...g.ranges.entries()].sort((a,b)=>a[0].localeCompare(b[0])).flatMap(e=>e[1].map(n=>n.number));
   return head(g,gk,total,qo)+[...g.ranges.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([rn,list])=>{
    const rk=gk+"|"+rn,lim=rshown[rk]||100;RN[rk]=list.map(n=>n.number);
    return `<details class="rg" data-k="${esc(rk)}"${qo||openG.has(rk)?" open":""}><summary><span class="rtl">${rtitle(rn,g.code)}</span>${rateTag(list)}<span class="cnt">${list.length}</span><button class="ghost rclr" data-rclr="1" title="Reset copy counts in this range" aria-label="Reset copy counts in this range"${list.some(n=>cstate[n.number])?"":" hidden"}>&#10005;</button></summary>`
@@ -1415,6 +1420,8 @@ function nrender(){
 }
 
 $("ofsel").onchange=e=>{ofil=e.target.value;nrender()};
+const mqRO=new ResizeObserver(es=>{for(const{target:el}of es){if(!el.clientWidth)continue;const d=el.firstChild.offsetWidth-el.clientWidth;el.classList.toggle("mq",d>1);el.style.setProperty("--mx",-Math.max(0,d)+"px");el.style.setProperty("--mt",Math.max(4,d/18+2.5)+"s")}});
+new MutationObserver(()=>{mqRO.disconnect();$("nlist").querySelectorAll(".rnm").forEach(el=>mqRO.observe(el))}).observe($("nlist"),{childList:true});
 function dayRows(sorted,lim,full,nrow,tc,rc){
  // a batch = numbers assigned together (timestamps within 10s); every batch gets its own divider
  const bt=[];let prev=null;
@@ -2523,6 +2530,18 @@ html.f-nocli #osub [data-o="cli"]{display:none}
 #cNum .nbar #ofsel{flex:1 1 0!important;width:100%!important}
 /* green "Copied" must not change the box size (the global .ok style adds spacing) */
 #cNum #nstats .s-pw,#cNum #nstats .s-pw.ok,#cNum #nstats .s-pw.bad{margin:0!important;padding:2px 6px!important;font-size:12px!important}
+#nlist .rg>summary .rnm{flex:1 1 0;text-overflow:clip!important}
+#nlist .rg>summary .rnm>span{display:inline-block;white-space:nowrap}
+#nlist .rg>summary .rnm.mq>span{animation:rnmMove var(--mt) ease-in-out infinite alternate}
+@keyframes rnmMove{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(var(--mx))}}
+#nlist .hopt b.hcp{display:inline-flex;align-items:center;justify-content:center;color:var(--accent)}
+#nlist .hopt b.hcp.done{background:#22c55e;border-color:#22c55e;color:#fff}
+#nlist .hopt b.hcp.fail{border-color:#ef4444;color:#ef4444}
+#nlist .grp>summary .cnm{flex:1 1 0;min-width:0;overflow:hidden}
+#nlist .cnm>span{display:inline-block;white-space:nowrap}
+#nlist .cnm.mq>span{animation:rnmMove var(--mt) ease-in-out infinite alternate}
+#nlist details[open]>summary .hopt{gap:5px!important;margin-right:4px!important}
+#nlist .grp>summary .hopt b{min-width:36px!important;padding-left:6px!important;padding-right:6px!important}
 </style>
 </body>
 </html>
