@@ -877,7 +877,7 @@ input,select,textarea,button{touch-action:manipulation}
 <div id="cNum" hidden>
 <div class="nhead"><div class="stats" id="nstats"></div>
 <div class="panel nbpanel"><div class="nbtns nbx"><button class="ghost nb" id="starF" title="Starred only" aria-label="Starred only">&#9733;</button><button class="ghost nb tg on" id="optPlus" aria-pressed="true" title="Show plus sign">+</button><button class="ghost nb tg on" id="optCC" aria-pressed="true" title="Show country code">CC</button><button class="ghost nb" id="starSync" title="Sync stars, notes, password note and copied marks to the cloud" aria-label="Sync to cloud"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M7 19a5 5 0 0 1-.6-10A6 6 0 0 1 18 10.3 4.4 4.4 0 0 1 17.5 19z"/></svg></button><button class="ghost nb" id="loadNum" title="Reload" aria-label="Reload">&#8635;</button></div></div></div>
-<div class="bar nbar"><div class="sbx"><svg class="sic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="nq" type="search" placeholder="Search number, country, note…"><button type="button" id="nx" aria-label="Clear search">&#10005;</button></div><button type="button" id="cd" title="Auto refresh: tap to change (Off, 5s, 10s)" aria-label="Auto refresh mode"></button><div class="nright"><select id="ofsel" aria-label="OTP filter"><option value="all">All</option><option value="yes">OTP received</option><option value="no">Not received</option></select><button class="ghost nb" id="nclear" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div></div>
+<div class="bar nbar"><div class="sbx"><svg class="sic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="nq" type="search" placeholder="Search number, country, note…"><button type="button" id="nx" aria-label="Clear search">&#10005;</button></div><button type="button" id="cd" title="Auto refresh: tap to change (Off, 5s, 10s)" aria-label="Auto refresh mode"></button><div class="nright"><select id="ofsel" aria-label="OTP filter"><option value="all">All</option><option value="yes">Received</option><option value="no">Not received</option><option value="tyes">Today received</option><option value="tno">Today not received</option></select><button class="ghost nb" id="nclear" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button></div></div>
 
 <div class="prog" id="nprog"></div><div id="nerr"></div>
 </div>
@@ -1401,9 +1401,15 @@ function nrender(){
  const items=(q||starOnly?nums.filter(n=>(!starOnly||stars[n.number])&&(!q||(n.number+" "+rname(n,mr)+" "+(n.plan||"")+" "+n._c.name+" +"+n._c.code+" "+(stars[n.number]?stars[n.number].n:"")).toLowerCase().includes(q))):nums);
  starCnt();
  const tc=countBy(todayMsgs),rc=countBy(all);
- const got=n=>!!tc[n.number],ny=items.filter(got).length;
- const list0=ofil==="all"?items:items.filter(n=>got(n)===(ofil==="yes"));
- {const cn={all:items.length,yes:ny,no:items.length-ny},lb={all:"All",yes:"Received",no:"Not received"};
+ /* Received / Not received: any SMS to the number after it was allocated (this week's messages).
+    Today received / Today not received: any SMS to the number today. */
+ const wc={};
+ for(const m of weekMsgs){const a=ASG[m.number];if(a&&new Date(m.time).getTime()<a)continue;wc[m.number]=(wc[m.number]||0)+1}
+ const gotA=n=>!!wc[n.number],gotT=n=>!!tc[n.number];
+ const test={all:()=>true,yes:gotA,no:n=>!gotA(n),tyes:gotT,tno:n=>!gotT(n)};
+ const list0=ofil==="all"?items:items.filter(test[ofil]||test.all);
+ {const cn={},lb={all:"All",yes:"Received",no:"Not received",tyes:"Today received",tno:"Today not received"};
+  for(const k in test)cn[k]=k==="all"?items.length:items.filter(test[k]).length;
   [...$("ofsel").options].forEach(o=>{o.textContent=lb[o.value]+" ("+cn[o.value]+")"});$("ofsel").value=ofil;$("ofsel").classList.toggle("on",ofil!=="all");}
  {const y0=Date.parse(todayKey()+"T00:00:00Z");yc=countBy(weekMsgs.filter(m=>{const t=new Date(m.time).getTime();return t>=y0-864e5&&t<y0}))}
  const gs=grp(list0,n=>n._c,n=>rname(n,mr));
